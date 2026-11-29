@@ -940,7 +940,9 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
    :param name: Sensor name.
    :param enabled: Enable/disable the sensor.
-   :param update_hz: Update rate in Hz (must be > 0).
+   :param update_hz: Update rate in Hz, above 0 and at most 1000, the fastest physics
+                     rate. Above the physics rate the sensor reports at most once a physics step,
+                     and the start says which sensors do, on screen and in the log.
    :param noise: Enable/disable sensor noise.
    :param logging: Enable/disable per-sensor logging.
    :param parent: The gimbal whose head a render sensor rides, by its name in
@@ -948,10 +950,11 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
    :param \*\*fields: The type's own attributes; bools, numbers and strings. None
                       skips the field, like the explicit keywords.
 
+   :raises ValueError: An empty name, or update_hz that is not a finite rate above 0.
    :raises grpc.RpcError: NOT_FOUND if no sensor has that name,
        FAILED_PRECONDITION if the sim has already started and the request
        writes anything the sensor does not take in flight (the refusal names it),
-       INVALID_ARGUMENT if update_hz is not a finite rate above 0, a field is not one of the
+       INVALID_ARGUMENT if update_hz is above 1000, a field is not one of the
        type's attributes, its value is not one the attribute takes (a
        whole number for an integer attribute), or the sensor cannot run
        with the values together, update_hz among them (a camera's size or FOV
