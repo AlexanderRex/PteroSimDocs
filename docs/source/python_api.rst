@@ -458,6 +458,7 @@ Aircraft management
    (controls, sensors, navigation, racing) are methods on the handle.
    On a map with 3D tiles, the call waits until the ground under the point has loaded.
    The aircraft stands on the ground under the point, or with in_air starts with its CG at the point.
+   Its yaw, pitch and roll are in the local horizon at the point.
 
    :param aircraft_class: Aircraft type name (e.g. "F450", "x500").
    :param lat: Latitude in degrees.
@@ -466,9 +467,9 @@ Aircraft management
    :param x: X coordinate in UE units.
    :param y: Y coordinate in UE units.
    :param z: Z coordinate in UE units.
-   :param yaw: Yaw rotation in degrees (default 0.0).
-   :param pitch: Pitch rotation in degrees (default 0.0).
-   :param roll: Roll rotation in degrees (default 0.0).
+   :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
+   :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
+   :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
    :param in_air: Start in the air at the point instead of on the ground under it (default False).
    :param airspeed_mps: With in_air, calibrated airspeed along the nose at the start, in the scene's
                         wind; 0 starts it still over the ground (default 0.0).
@@ -476,10 +477,11 @@ Aircraft management
    :returns: Handle to the spawned aircraft.
 
    :raises ValueError: a position that is not one full set, lat/lon/alt or x/y/z, alone.
-   :raises grpc.RpcError: FAILED_PRECONDITION ("Could not spawn <aircraft>: <reason>")
-       when the spawn is refused, e.g. the ground under the point did not load;
-       INVALID_ARGUMENT for an airspeed without in_air, or one that is not a finite 0 or more,
-       or a lat/lon/alt that is not finite or off the globe (lat -90 to 90, lon -180 to 180).
+   :raises grpc.RpcError: FAILED_PRECONDITION when the world lacks a GeoReferencingSystem or
+       ("Could not spawn <aircraft>: <reason>") when the spawn is refused, e.g. the ground
+       under the point did not load; INVALID_ARGUMENT for an airspeed without in_air, or
+       one that is not a finite 0 or more, or a lat/lon/alt that is not finite or off the
+       globe (lat -90 to 90, lon -180 to 180).
 
 .. py:method:: PteroSim.get_aircraft(instance_id)
 
@@ -509,6 +511,8 @@ Aircraft management
              - **mavlink_port** (int): Deprecated, use link_port. The link port of a PX4 aircraft, 0 for any other.
              - **flight_stack** (str): "PX4", "ArduPilot", "BetaFlight", "Manual"; "" when no stack drives it.
              - **link_port** (int): Port the flight stack connects to; 0 when no stack drives it or under Manual.
+             - **yaw**, **pitch**, **roll** (float): Degrees in the local horizon at the aircraft, as set_pose()
+               takes them; yaw from East, in [0, 360).
              - **rpm** (list[float]): Each engine's propeller or rotor RPM, in Propulsion.xml order.
              - **surfaces** (dict[str, float]): Each surface's position, keyed by the property its flight
                control system writes it to (the outputs of its actuator, kinematic and aerosurface_scale
@@ -558,7 +562,8 @@ Aircraft management
 
    As spawn() places it: on the ground under the point, or with in_air with its CG at the
    point. Use lat/lon/alt or x/y/z, one set in full and none of the other. On a map with 3D
-   tiles, the call waits until the ground under the point has loaded.
+   tiles, the call waits until the ground under the point has loaded. Its yaw, pitch and roll are in the
+   local horizon at the point.
 
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
@@ -566,9 +571,9 @@ Aircraft management
    :param x: X coordinate in UE units.
    :param y: Y coordinate in UE units.
    :param z: Z coordinate in UE units.
-   :param yaw: Yaw rotation in degrees (default 0.0).
-   :param pitch: Pitch rotation in degrees (default 0.0).
-   :param roll: Roll rotation in degrees (default 0.0).
+   :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
+   :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
+   :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
    :param in_air: Start in the air at the point instead of on the ground under it (default False).
    :param airspeed_mps: With in_air, calibrated airspeed along the nose at the start (default 0.0).
    :param timeout: Seconds to wait for the answer; None waits as long as the ground under the
@@ -578,11 +583,12 @@ Aircraft management
    :returns: Where it stands, (x, y, z) in UE units.
 
    :raises ValueError: a timeout not over 0, or a position that is not one full set alone.
-   :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, or ("Could
-       not set the pose: <reason>") when the ground under the point did not load; NOT_FOUND
-       when the aircraft is gone; INVALID_ARGUMENT for an airspeed without in_air, or one
-       that is not a finite 0 or more, or a lat/lon/alt that is not finite or off the globe
-       (lat -90 to 90, lon -180 to 180); DEADLINE_EXCEEDED when the timeout runs out.
+   :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, when the
+       world lacks a GeoReferencingSystem, or ("Could not set the pose: <reason>") when
+       the ground under the point did not load; NOT_FOUND when the aircraft is gone;
+       INVALID_ARGUMENT for an airspeed without in_air, or one that is not a finite 0 or
+       more, or a lat/lon/alt that is not finite or off the globe (lat -90 to 90, lon
+       -180 to 180); DEADLINE_EXCEEDED when the timeout runs out.
 
 .. py:method:: Aircraft.set_flight_stack(stack)
 
@@ -622,7 +628,7 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
 
    Only while the simulation is stopped. Use lat/lon/alt for geographic coordinates or
    x/y/z for Unreal Engine coordinates, one set in full and none of the other. On a map with 3D tiles, the call waits until the
-   ground under the point has loaded.
+   ground under the point has loaded. Its yaw, pitch and roll are in the local horizon at the point.
 
    :param mesh_path: Absolute path of the .glb on the simulator's machine.
    :param lat: Latitude in degrees.
@@ -631,9 +637,9 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
    :param x: X coordinate in UE units.
    :param y: Y coordinate in UE units.
    :param z: Z coordinate in UE units.
-   :param yaw: Yaw rotation in degrees (default 0.0).
-   :param pitch: Pitch rotation in degrees (default 0.0).
-   :param roll: Roll rotation in degrees (default 0.0).
+   :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
+   :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
+   :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
    :param mode: "falls" (collision and physics: in a run it falls, and a gripper may grab it),
                 "stands" (collision only: it stays where it was put, ground for aircraft and for
                 props that fall) or "shown" (neither: only shown) (default "falls").
@@ -663,11 +669,11 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
        density that is not finite and over 0, a mass or a density for a prop that does not
        fall, a density with a mass, a friction or a restitution for a prop only shown, or a
        lat/lon/alt that is not finite or off the globe (lat -90 to 90, lon -180 to 180);
-       FAILED_PRECONDITION while
-       the simulation runs or is paused, or ("Could not spawn <path>: <reason>") when the
-       file is no .glb, the ground under the point did not load, or the scale or the density
-       leaves a mass from its volume under the gram Chaos holds; DEADLINE_EXCEEDED when the
-       timeout runs out.
+       FAILED_PRECONDITION while the simulation runs or is paused, when the world lacks a
+       GeoReferencingSystem, or ("Could not spawn <path>: <reason>") when the file is no
+       .glb, the ground under the point did not load, or the scale or the density leaves a
+       mass from its volume under the gram Chaos holds; DEADLINE_EXCEEDED when the timeout
+       runs out.
 
 .. py:property:: Prop.prop_id
 
@@ -680,7 +686,8 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
    Put this prop at a new pose, stood on the ground under the point. Only while the simulation is stopped.
 
    Use lat/lon/alt or x/y/z, one set in full and none of the other. On a map with 3D tiles,
-   the call waits until the ground under the point has loaded.
+   the call waits until the ground under the point has loaded. Its yaw, pitch and roll are in the local
+   horizon at the point.
 
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
@@ -688,9 +695,9 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
    :param x: X coordinate in UE units.
    :param y: Y coordinate in UE units.
    :param z: Z coordinate in UE units.
-   :param yaw: Yaw rotation in degrees (default 0.0).
-   :param pitch: Pitch rotation in degrees (default 0.0).
-   :param roll: Roll rotation in degrees (default 0.0).
+   :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
+   :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
+   :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
    :param timeout: Seconds to wait for the answer; None waits as long as the ground under the
                    point takes to load (default None). A pose out of time is still made once the
                    ground has loaded, if the simulation is stopped then.
@@ -698,10 +705,11 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
    :returns: Where it stands, (x, y, z) in UE units.
 
    :raises ValueError: a timeout not over 0, or a position that is not one full set alone.
-   :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, or ("Could
-       not set the pose: <reason>") when the ground under the point did not load; NOT_FOUND
-       when the prop is gone; INVALID_ARGUMENT for a lat/lon/alt that is not finite or off the
-       globe (lat -90 to 90, lon -180 to 180); DEADLINE_EXCEEDED when the timeout runs out.
+   :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, when the
+       world lacks a GeoReferencingSystem, or ("Could not set the pose: <reason>") when
+       the ground under the point did not load; NOT_FOUND when the prop is gone;
+       INVALID_ARGUMENT for a lat/lon/alt that is not finite or off the globe (lat -90 to
+       90, lon -180 to 180); DEADLINE_EXCEEDED when the timeout runs out.
 
 .. py:method:: Prop.remove()
 
