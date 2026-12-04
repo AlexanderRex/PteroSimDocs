@@ -20,6 +20,16 @@ appear in the aircraft tree. Select a component to open its editor section.
 **Apply to FDM** writes the changes and reloads the flight-dynamics model. If
 validation fails, PteroSim reports the problem and does not reload the model.
 
+.. _vehicle-placement-gizmo:
+
+Place sensors and components with the gizmo
+-------------------------------------------
+
+With the simulation stopped, select a sensor or a component with an editable
+position in the aircraft tree. A transform gizmo appears in the 3D view. Drag
+an arrow to move the selected item, or drag a rotation ring to turn it when
+rings are available.
+
 Coordinate systems
 ------------------
 
