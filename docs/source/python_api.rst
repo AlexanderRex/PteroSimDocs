@@ -617,6 +617,19 @@ Aircraft management
    :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a width below 0 or a colour
        channel outside 0 to 1.
 
+.. py:method:: Aircraft.play_effect(asset)
+
+   Play a Niagara system once in the world where this aircraft stands now.
+
+   The system stays where it started and plays on whatever then happens to the aircraft, a crash or its
+   removal included. It ages by the simulation's clock, so it stands while the simulation is held. It goes
+   once it ends, or when the simulation stops. Step mode is refused while one plays.
+
+   :param asset: The system's package path, e.g. "/Jane_Effects/Effects/NS_Burst" from a pak under Mods.
+
+   :raises grpc.RpcError: INVALID_ARGUMENT for an empty asset; NOT_FOUND when the aircraft is gone;
+       FAILED_PRECONDITION while the simulation is stopped or in step mode, or for an asset no package holds.
+
 Props
 ^^^^^
 
