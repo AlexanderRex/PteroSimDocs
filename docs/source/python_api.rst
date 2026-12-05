@@ -852,12 +852,14 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
              - **width** (int): Frame width in pixels.
              - **height** (int): Frame height in pixels.
              - **timestamp** (float): The simulation time of the state the image shows — the same clock
-               as ``imu()``/``gps()`` ``timestamp_simulation_s``, so a frame can be matched to a pose.
+               as ``imu()``/``gps()`` ``timestamp_simulation_s``, so a frame can be matched to a pose; after a
+               crash only the frames go on, showing the wreck. A crashed env in step mode stands still until
+               its reset, or in a group falls on until it stands, its frames with it.
              - **sequence_number** (int): Monotonically increasing frame counter.
    :rtype: CameraFrame
 
-   :raises grpc.RpcError: FAILED_PRECONDITION, naming why, when the camera is disabled or its aircraft has
-       crashed; stop() and start() bring a crashed aircraft's camera back.
+   :raises grpc.RpcError: FAILED_PRECONDITION, naming why, when the camera is disabled, or its
+       ``shutter_s`` cannot blur: in step mode, or with motion blur off.
 
 .. py:method:: Aircraft.list_sensors()
 
@@ -871,7 +873,7 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
 .. py:method:: Aircraft.add_sensor(sensor_type, name="")
 
-   Add a sensor to this aircraft. Only before start() (config window).
+   Add a sensor to this aircraft. Only before start() (config window), and not on a crashed aircraft until stop().
 
    :param sensor_type: One of "imu", "gps", "barometer", "airspeed",
                        "temperature", "camera".
@@ -885,12 +887,13 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
    :returns: The final unique name assigned to the new sensor.
 
-   :raises grpc.RpcError: FAILED_PRECONDITION if the sim has already started,
-       INVALID_ARGUMENT for an unknown sensor_type.
+   :raises grpc.RpcError: FAILED_PRECONDITION if the sim has already started, or if the aircraft
+       crashed and the sim has not been stopped since, INVALID_ARGUMENT for an unknown
+       sensor_type.
 
 .. py:method:: Aircraft.remove_sensor(name)
 
-   Remove a sensor by name. Only before start() (config window).
+   Remove a sensor by name. Only before start() (config window), and not on a crashed aircraft until stop().
 
    :param name: Sensor name (see list_sensors()).
 
@@ -900,7 +903,8 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
    the change.
 
    :raises grpc.RpcError: NOT_FOUND if no sensor has that name,
-       FAILED_PRECONDITION if the sim has already started.
+       FAILED_PRECONDITION if the sim has already started, or if the aircraft
+       crashed and the sim has not been stopped since.
 
 .. py:method:: Aircraft.set_sensor_pose(name, position, orientation=(0.0, 0.0, 0.0))
 
@@ -926,9 +930,10 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
    Update sensor parameters. Only the given (non-None) fields are applied.
 
-   Before start() (config window), any of them. In flight, only the attributes the
-   sensor takes there: a camera's or depth camera's ``field_of_view``, a zoom. The
-   frames rendered from then on carry the new focal length (RawFrame.fx)::
+   Before start() (config window), any of them. In flight, and once crashed until
+   stop(), only the attributes the sensor takes there: a camera's or depth camera's
+   ``field_of_view``, a zoom. The frames rendered from then on carry the new focal
+   length (RawFrame.fx)::
 
        sim.start()
        drone.set_sensor_param("camera", field_of_view=20)   # zoom in
