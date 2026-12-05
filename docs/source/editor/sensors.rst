@@ -14,6 +14,9 @@ IMU, GPS, and onboard streaming camera. Airspeed data is also sent to PX4
 through ``HIL_SENSOR``. Depth-camera, airspeed, and temperature fields are not
 covered here.
 
+To position a sensor directly in the 3D view, see
+:ref:`vehicle-placement-gizmo`.
+
 Common fields
 -------------
 
