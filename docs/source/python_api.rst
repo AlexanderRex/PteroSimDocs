@@ -852,12 +852,14 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
              - **width** (int): Frame width in pixels.
              - **height** (int): Frame height in pixels.
              - **timestamp** (float): The simulation time of the state the image shows — the same clock
-               as ``imu()``/``gps()`` ``timestamp_simulation_s``, so a frame can be matched to a pose.
+               as ``imu()``/``gps()`` ``timestamp_simulation_s``, so a frame can be matched to a pose; after a
+               crash only the frames go on, showing the wreck. A crashed env in step mode stands still until
+               its reset, or in a group falls on until it stands, its frames with it.
              - **sequence_number** (int): Monotonically increasing frame counter.
    :rtype: CameraFrame
 
-   :raises grpc.RpcError: FAILED_PRECONDITION, naming why, when the camera is disabled or its aircraft has
-       crashed; stop() and start() bring a crashed aircraft's camera back.
+   :raises grpc.RpcError: FAILED_PRECONDITION, naming why, when the camera is disabled, or its
+       ``shutter_s`` cannot blur: in step mode, or with motion blur off.
 
 .. py:method:: Aircraft.list_sensors()
 
@@ -867,11 +869,11 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
    :returns: List of SensorInfo (name, type, enabled, update_hz, position, orientation,
              fields -- the type's own attributes as text, keyed as set_sensor_param() takes them --
-             and parent, the gimbal it rides).
+             parent, the gimbal it rides, and inherit, what it takes from it).
 
 .. py:method:: Aircraft.add_sensor(sensor_type, name="")
 
-   Add a sensor to this aircraft. Only before start() (config window).
+   Add a sensor to this aircraft. Only before start() (config window), and not on a crashed aircraft until stop().
 
    :param sensor_type: One of "imu", "gps", "barometer", "airspeed",
                        "temperature", "camera".
@@ -885,12 +887,13 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
    :returns: The final unique name assigned to the new sensor.
 
-   :raises grpc.RpcError: FAILED_PRECONDITION if the sim has already started,
-       INVALID_ARGUMENT for an unknown sensor_type.
+   :raises grpc.RpcError: FAILED_PRECONDITION if the sim has already started, or if the aircraft
+       crashed and the sim has not been stopped since, INVALID_ARGUMENT for an unknown
+       sensor_type.
 
 .. py:method:: Aircraft.remove_sensor(name)
 
-   Remove a sensor by name. Only before start() (config window).
+   Remove a sensor by name. Only before start() (config window), and not on a crashed aircraft until stop().
 
    :param name: Sensor name (see list_sensors()).
 
@@ -900,7 +903,8 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
    the change.
 
    :raises grpc.RpcError: NOT_FOUND if no sensor has that name,
-       FAILED_PRECONDITION if the sim has already started.
+       FAILED_PRECONDITION if the sim has already started, or if the aircraft
+       crashed and the sim has not been stopped since.
 
 .. py:method:: Aircraft.set_sensor_pose(name, position, orientation=(0.0, 0.0, 0.0))
 
@@ -922,13 +926,14 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        FAILED_PRECONDITION if the sim has already started, or if the aircraft
        crashed and the sim has not been stopped since.
 
-.. py:method:: Aircraft.set_sensor_param(name, *, enabled=None, update_hz=None, noise=None, logging=None, parent=None, **fields)
+.. py:method:: Aircraft.set_sensor_param(name, *, enabled=None, update_hz=None, noise=None, logging=None, parent=None, inherit=None, **fields)
 
    Update sensor parameters. Only the given (non-None) fields are applied.
 
-   Before start() (config window), any of them. In flight, only the attributes the
-   sensor takes there: a camera's or depth camera's ``field_of_view``, a zoom. The
-   frames rendered from then on carry the new focal length (RawFrame.fx)::
+   Before start() (config window), any of them. In flight, and once crashed until
+   stop(), only the attributes the sensor takes there: a camera's or depth camera's
+   ``field_of_view``, a zoom. The frames rendered from then on carry the new focal
+   length (RawFrame.fx)::
 
        sim.start()
        drone.set_sensor_param("camera", field_of_view=20)   # zoom in
@@ -937,9 +942,9 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
    Sensors.xml is authored in the build panel or by hand and never written here,
    so the next spawn of the vehicle starts from the file again. Stop/Start keeps
    the change, a zoom made in flight too. One exception, as for set_sensor_pose():
-   the build panel saves every listed sensor's parent from the component, so a
-   parent set here on a sensor the file names is written with the next edit made
-   in the panel.
+   the build panel saves every listed sensor's parent and inherit from the
+   component, so either set here on a sensor the file names is written with the
+   next edit made in the panel.
 
    Any further keyword is one of the sensor type's own attributes, named as
    Sensors.xml names them -- the keys list_sensors() reports in ``fields``.
@@ -959,6 +964,14 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        drone.set_sensor_param(depth, parent="gimbal_1")   # a name from list_gimbals()
        sim.start()
 
+   It takes only part of the motion of what it rides with ``inherit``, holding the
+   rest as it stood at start(), or at the start a step-mode reset began the episode at:
+   a chase camera that keeps the horizon and turns with
+   the heading, or a tripod that stays where the aircraft started::
+
+       drone.set_sensor_param("camera", inherit="position yaw")
+       drone.set_sensor_param(depth, inherit="none")
+
    :param name: Sensor name.
    :param enabled: Enable/disable the sensor.
    :param update_hz: Update rate in Hz, above 0 and at most 1000, the fastest physics
@@ -968,6 +981,10 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
    :param logging: Enable/disable per-sensor logging.
    :param parent: The gimbal whose head a render sensor rides, by its name in
                   list_gimbals(); ``""`` puts it back on the airframe. Only before start().
+   :param inherit: What a camera or depth camera takes from what it rides, words from
+                   position, roll, pitch and yaw, or ``"none"`` alone; the rest is held as it
+                   stood at start(), or at the start a step-mode reset began the episode at, until
+                   stop(). Only before start().
    :param \*\*fields: The type's own attributes; bools, numbers and strings. None
                       skips the field, like the explicit keywords.
 
@@ -982,7 +999,9 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        out of range, its shutter_s longer than a frame at update_hz, or with
        stream on its host, port or bitrate), or parent is not "" and
        names no gimbal the aircraft carries, by its exact name, or the sensor
-       is not a camera or depth camera.
+       is not a camera or depth camera, or inherit has a word that is not one of
+       those, is empty, or holds any motion back on a sensor that is not a camera
+       or depth camera.
 
 Raw sensor streams
 ^^^^^^^^^^^^^^^^^^
@@ -1829,6 +1848,10 @@ Values returned by the methods above. You do not construct these.
    .. py:attribute:: parent
       :type: str
       :value: ''
+
+   .. py:attribute:: inherit
+      :type: str
+      :value: 'position roll pitch yaw'
 
 .. py:class:: CameraFrame
 
