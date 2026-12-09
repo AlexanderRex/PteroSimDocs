@@ -1188,6 +1188,21 @@ A camera mount has one aimer: the autopilot's Gimbal channels, or this API. ``se
    :raises grpc.RpcError: NOT_FOUND if no mount has that name or the aircraft carries
        none, FAILED_PRECONDITION if the name is empty and it carries several.
 
+Gripper
+^^^^^^^
+
+.. py:method:: Aircraft.list_grippers()
+
+   List payload grippers on this aircraft, sorted by name (Idle or Running).
+
+.. py:method:: Aircraft.gripper(gripper_name="")
+
+   Read one gripper's state; empty name addresses the aircraft's only gripper.
+
+.. py:method:: Aircraft.set_gripper(closed, gripper_name="")
+
+   Close or open a gripper (Idle locks at start(); Running acts immediately) and return its state.
+
 Navigation
 ^^^^^^^^^^
 
@@ -2072,3 +2087,31 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: settled
       :type: bool
+
+.. py:class:: GripperInfo
+
+   A payload gripper, from list_grippers(), gripper(), and set_gripper().
+
+   .. py:attribute:: name
+      :type: str
+
+   .. py:attribute:: parent
+      :type: str
+
+   .. py:attribute:: radius_m
+      :type: float
+
+   .. py:attribute:: default_closed
+      :type: bool
+
+   .. py:attribute:: closed
+      :type: bool
+
+   .. py:attribute:: holding
+      :type: bool
+
+   .. py:attribute:: held_mass_kg
+      :type: float
+
+   .. py:attribute:: held_name
+      :type: str
