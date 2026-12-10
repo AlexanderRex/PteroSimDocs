@@ -1203,6 +1203,23 @@ Gripper
 
    Close or open a gripper (Idle locks at start(); Running acts immediately) and return its state.
 
+Rope and winch
+^^^^^^^^^^^^^^
+
+.. py:method:: Aircraft.list_ropes()
+
+   List <rope> and <winch> lines on this aircraft, sorted by name (Idle or Running).
+
+.. py:method:: Aircraft.rope(rope_name="")
+
+   Read one rope or winch's state; empty name addresses the aircraft's only line.
+
+.. py:method:: Aircraft.set_winch(winch_name="", *, rate=None, target_length_m=None)
+
+   Drive a winch by normalized rate [-1, +1] or target_length_m [0, max_length_m]; the drum stops at 0.05 m (Running only).
+
+   Refused while an autopilot channel drives this winch, or once its line has broken (Stop resets it).
+
 Navigation
 ^^^^^^^^^^
 
@@ -2115,3 +2132,40 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: held_name
       :type: str
+
+.. py:class:: RopeInfo
+
+   A <rope> or <winch> line, from list_ropes(), rope(), and set_winch().
+
+   .. py:attribute:: name
+      :type: str
+
+   .. py:attribute:: parent
+      :type: str
+
+   .. py:attribute:: is_winch
+      :type: bool
+
+   .. py:attribute:: length_m
+      :type: float
+
+   .. py:attribute:: max_length_m
+      :type: float
+
+   .. py:attribute:: tension_n
+      :type: float
+
+   .. py:attribute:: speed_mps
+      :type: float
+
+   .. py:attribute:: max_speed_mps
+      :type: float
+
+   .. py:attribute:: max_tension_n
+      :type: float
+
+   .. py:attribute:: slipping
+      :type: bool
+
+   .. py:attribute:: broken
+      :type: bool
