@@ -617,6 +617,33 @@ Aircraft management
    :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a width below 0 or a colour
        channel outside 0 to 1.
 
+.. py:method:: Aircraft.geofence_display()
+
+   How this aircraft's geofence is drawn, the outliner's Show geofence.
+
+   The zones are the aircraft's PX4's or ArduPilot's own, drawn as walls while it is connected. A ground station sets them.
+
+   :returns:
+
+             - **shown** (bool): Whether the walls are drawn.
+             - **keep_out_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it out.
+             - **keep_in_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it in.
+   :rtype: GeofenceDisplay
+
+   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone.
+
+.. py:method:: Aircraft.set_geofence_display(shown=None, keep_out_color=None, keep_in_color=None)
+
+   Show or hide the walls of this aircraft's geofence and set their colours, as the outliner's Show geofence does.
+
+   Like the outliner's switch, it belongs to this aircraft for this session and is not written to its files.
+
+   :param shown: Draw the walls. None keeps the current choice.
+   :param keep_out_color: Linear (r, g, b), each from 0 to 1, of the walls that keep it out. None keeps the current one.
+   :param keep_in_color: The same, of the walls that keep it in. None keeps the current one.
+
+   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a colour channel outside 0 to 1.
+
 .. py:method:: Aircraft.play_effect(asset)
 
    Play a Niagara system once in the world where this aircraft stands now.
@@ -2138,6 +2165,19 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: held_name
       :type: str
+
+.. py:class:: GeofenceDisplay
+
+   How an aircraft's geofence is drawn, from geofence_display(). Colors are linear (r, g, b), each from 0 to 1.
+
+   .. py:attribute:: shown
+      :type: bool
+
+   .. py:attribute:: keep_out_color
+      :type: tuple[float, float, float]
+
+   .. py:attribute:: keep_in_color
+      :type: tuple[float, float, float]
 
 .. py:class:: RopeInfo
 
