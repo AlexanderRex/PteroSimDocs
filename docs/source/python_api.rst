@@ -1203,8 +1203,8 @@ Gripper
 
    Close or open a gripper (Idle locks at start(); Running acts immediately) and return its state.
 
-Rope and winch
-^^^^^^^^^^^^^^
+Rope, winch and net gun
+^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:method:: Aircraft.list_ropes()
 
@@ -1219,6 +1219,12 @@ Rope and winch
    Drive a winch by normalized rate [-1, +1] or target_length_m [0, max_length_m]; the drum stops at 0.05 m (Running only).
 
    Refused while an autopilot channel drives this winch, or once its line has broken (Stop resets it).
+
+.. py:method:: Aircraft.fire_net(net_gun_name="")
+
+   Shoot a <net_gun>'s net at the next physics step; empty name addresses the aircraft's only net gun (Running only).
+
+   Refused once the gun has fired: Stop reloads it.
 
 Navigation
 ^^^^^^^^^^
