@@ -617,6 +617,33 @@ Aircraft management
    :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a width below 0 or a colour
        channel outside 0 to 1.
 
+.. py:method:: Aircraft.geofence_display()
+
+   How this aircraft's geofence is drawn, the outliner's Show geofence.
+
+   The zones are the aircraft's PX4's or ArduPilot's own, drawn as walls while it is connected. A ground station sets them.
+
+   :returns:
+
+             - **shown** (bool): Whether the walls are drawn.
+             - **keep_out_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it out.
+             - **keep_in_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it in.
+   :rtype: GeofenceDisplay
+
+   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone.
+
+.. py:method:: Aircraft.set_geofence_display(shown=None, keep_out_color=None, keep_in_color=None)
+
+   Show or hide the walls of this aircraft's geofence and set their colours, as the outliner's Show geofence does.
+
+   Like the outliner's switch, it belongs to this aircraft for this session and is not written to its files.
+
+   :param shown: Draw the walls. None keeps the current choice.
+   :param keep_out_color: Linear (r, g, b), each from 0 to 1, of the walls that keep it out. None keeps the current one.
+   :param keep_in_color: The same, of the walls that keep it in. None keeps the current one.
+
+   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a colour channel outside 0 to 1.
+
 .. py:method:: Aircraft.play_effect(asset)
 
    Play a Niagara system once in the world where this aircraft stands now.
@@ -1188,6 +1215,15 @@ A camera mount has one aimer: the autopilot's Gimbal channels, or this API. ``se
    :raises grpc.RpcError: NOT_FOUND if no mount has that name or the aircraft carries
        none, FAILED_PRECONDITION if the name is empty and it carries several.
 
+.. py:method:: Aircraft.set_gimbal_travel(gimbal_name="", *, min_deg=None, max_deg=None)
+
+   Set the stops a mount turns between, (roll, pitch, yaw) degrees from its fitted pose, or clear them with neither.
+
+   As ArduPilot's MNT1_*_MIN/MAX: an aim past a stop, the autopilot's or set_gimbal()'s, is held at it. The stops hold
+   the fitted pose, where the head rests, and both at 0 lock an axis: ``min_deg=(0, -90, -45), max_deg=(0, 0, 45)``
+   locks the roll. Any time; not written to the vehicle's files, but the build panel shows them and its next edit saves
+   them. Returns the mount. ValueError for one stop alone or not three angles; INVALID_ARGUMENT for one not finite or leaving out 0.
+
 Gripper
 ^^^^^^^
 
@@ -1203,8 +1239,8 @@ Gripper
 
    Close or open a gripper (Idle locks at start(); Running acts immediately) and return its state.
 
-Rope, winch and net gun
-^^^^^^^^^^^^^^^^^^^^^^^
+Rope, winch, net gun and parachute
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 .. py:method:: Aircraft.list_ropes()
 
@@ -1224,7 +1260,29 @@ Rope, winch and net gun
 
    Shoot a <net_gun>'s net at the next physics step; empty name addresses the aircraft's only net gun (Running only).
 
-   Refused once the gun has fired: Stop reloads it.
+   Refused once the gun has fired: Stop reloads it. A net gun riding a gimbal (``parent=`` its name) shoots where
+   that gimbal points it when it fires, so aim it with set_gimbal().
+
+.. py:method:: Aircraft.deploy_parachute(parachute_name="")
+
+   Deploy a <parachute> at the next physics step; empty name addresses the aircraft's only parachute (Running only).
+
+   Its canopy is thrown along the parachute's X on its line and opens once the line is stretched. Refused once it has
+   deployed: Stop packs it again.
+
+.. py:method:: Aircraft.rope_params(rope_name="")
+
+   Read a <rope>, <winch>, <net_gun> or <parachute>'s numbers as Payloads.xml names them; empty name addresses the only one (any time).
+
+.. py:method:: Aircraft.set_rope_params(rope_name="", **numbers)
+
+   Set some of a <rope>, <winch>, <net_gun> or <parachute>'s numbers by their Payloads.xml names, in the file's units; the rest stay.
+
+   ``set_rope_params("hoist", max_length_m=12.0)`` gives a winch a longer drum, ``set_rope_params("net", speed_m_s=30.0)``
+   a net gun a faster shot; rope_params() lists every name a line takes. Before start() only (the rope world takes
+   the line at start); refused for a name the line does not take or numbers the file reader would refuse.
+   Session-only: the vehicle's files are never written, and a build panel number edit or an undo puts the file's
+   numbers back. Returns the numbers after.
 
 Navigation
 ^^^^^^^^^^
@@ -2085,7 +2143,8 @@ Values returned by the methods above. You do not construct these.
 
    The angle triples are (roll, pitch, yaw) in degrees from where the mount is fitted.
    They are three joint angles -- the post yaws, the fork on it rolls, the camera in the
-   fork pitches -- not an euler rotation of the head.
+   fork pitches -- not an euler rotation of the head. ``travel_min_deg`` and ``travel_max_deg``
+   are its stops, from its <gimbal> line or set_gimbal_travel(); None for a mount without.
 
    .. py:attribute:: name
       :type: str
@@ -2110,6 +2169,12 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: settled
       :type: bool
+
+   .. py:attribute:: travel_min_deg
+      :type: tuple[float, float, float] | None
+
+   .. py:attribute:: travel_max_deg
+      :type: tuple[float, float, float] | None
 
 .. py:class:: GripperInfo
 
@@ -2138,6 +2203,19 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: held_name
       :type: str
+
+.. py:class:: GeofenceDisplay
+
+   How an aircraft's geofence is drawn, from geofence_display(). Colors are linear (r, g, b), each from 0 to 1.
+
+   .. py:attribute:: shown
+      :type: bool
+
+   .. py:attribute:: keep_out_color
+      :type: tuple[float, float, float]
+
+   .. py:attribute:: keep_in_color
+      :type: tuple[float, float, float]
 
 .. py:class:: RopeInfo
 
@@ -2175,3 +2253,16 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: broken
       :type: bool
+
+.. py:class:: RopeParams
+
+   A line's numbers, from rope_params() and set_rope_params(): kind is its tag, numbers its Payloads.xml attributes.
+
+   .. py:attribute:: name
+      :type: str
+
+   .. py:attribute:: kind
+      :type: str
+
+   .. py:attribute:: numbers
+      :type: dict[str, float]
