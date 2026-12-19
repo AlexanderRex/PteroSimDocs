@@ -170,6 +170,14 @@ Simulation settings
 
    :param hz: Frequency in Hz.
 
+.. py:method:: PteroSim.set_seed(seed)
+
+   Sets the seed of every aircraft's sensor noise and of its parachute canopies' eddies. Only while the simulation is stopped.
+
+   With the same seed every Start draws the same noise and the same eddies.
+
+   :param seed: A 32-bit integer; 0 is the default. For different noise in every run, set a different seed before each Start.
+
 .. py:method:: PteroSim.set_mavlink_bind_address(address)
 
    Set MAVLink bind address for telemetry. Simulation must not be running.
@@ -599,7 +607,8 @@ Aircraft management
    not written to its files, so a respawn comes back on the stack its Controls.xml names.
 
    :param stack: "PX4", "ArduPilot" or "BetaFlight"; "Manual" to fly it by hand, which its Controls.xml
-                 must allow with pilot="multicopter" or pilot="direct"; "" leaves the aircraft driven by nobody.
+                 must allow with pilot="arducopter", "arduplane", "arducopter-heli" or "direct"; "" leaves the
+                 aircraft driven by nobody.
 
    :returns: The stack now fitted.
 
@@ -628,21 +637,24 @@ Aircraft management
              - **shown** (bool): Whether the walls are drawn.
              - **keep_out_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it out.
              - **keep_in_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it in.
+             - **width_px** (int): Width of the walls' lines in pixels, the same at any distance.
    :rtype: GeofenceDisplay
 
    :raises grpc.RpcError: NOT_FOUND when the aircraft is gone.
 
-.. py:method:: Aircraft.set_geofence_display(shown=None, keep_out_color=None, keep_in_color=None)
+.. py:method:: Aircraft.set_geofence_display(shown=None, keep_out_color=None, keep_in_color=None, width_px=None)
 
-   Show or hide the walls of this aircraft's geofence and set their colours, as the outliner's Show geofence does.
+   Show or hide the walls of this aircraft's geofence and set their look, as the outliner's Show geofence does.
 
    Like the outliner's switch, it belongs to this aircraft for this session and is not written to its files.
 
    :param shown: Draw the walls. None keeps the current choice.
    :param keep_out_color: Linear (r, g, b), each from 0 to 1, of the walls that keep it out. None keeps the current one.
    :param keep_in_color: The same, of the walls that keep it in. None keeps the current one.
+   :param width_px: Width of the walls' lines in pixels, 1 or more, the same at any distance. None keeps the current one.
 
-   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a colour channel outside 0 to 1.
+   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a colour channel outside 0 to 1 or
+       a width below 1.
 
 .. py:method:: Aircraft.play_effect(asset)
 
@@ -2216,6 +2228,9 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: keep_in_color
       :type: tuple[float, float, float]
+
+   .. py:attribute:: width_px
+      :type: int
 
 .. py:class:: RopeInfo
 
