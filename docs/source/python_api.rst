@@ -86,16 +86,16 @@ Simulation lifecycle
 
    Start simulation (physics running).
 
-   First waits until no aircraft is preparing its collision hulls (status().preparing_aircraft
-   is empty), then starts.
+   First waits until no aircraft is being prepared (status().preparing_aircraft is empty),
+   then starts.
 
-   :raises TimeoutError: aircraft still preparing their hulls after a minute; it names them, and
-       the simulation stays as it was.
+   :raises TimeoutError: aircraft still being prepared after a minute; it names them, and the
+       simulation stays as it was.
    :raises grpc.RpcError: FAILED_PRECONDITION. "started (Running), not started:
        <aircraft>: <reason>" when some aircraft could not be started, such as
        one with no ground under it; the rest run. "not started: <reason>" when
        none could, or when the simulation is not Idle; it stays as it was. "not
-       started: the hulls of '<aircraft>' are being made" when a mesh file changed
+       started: '<aircraft>' are still being prepared" when a mesh file changed
        on disk since the aircraft was last loaded (spawned or stopped) or saved,
        which Start alone then sees; call start() again.
 
@@ -117,8 +117,12 @@ Simulation lifecycle
 
    :raises grpc.RpcError: FAILED_PRECONDITION ("stopped (Idle), not reloaded:
        <aircraft>: <reason>") when an aircraft could not be reloaded.
-       The simulation is stopped regardless, and start() leaves that
-       aircraft unstarted until a later stop() reloads it or it is respawned.
+       The simulation is stopped regardless. On Cesium tiles, one with no ground
+       under its start waits for the tiles there, as its reason says, and start()
+       waits for it; once they are in it reloads if it stands on them, and
+       otherwise stays unloaded, the simulator logging why, until it is
+       respawned. start() leaves any other unstarted until a later stop()
+       reloads it or it is respawned.
 
 Simulation status
 ^^^^^^^^^^^^^^^^^
@@ -133,10 +137,13 @@ Simulation status
              - **time_scale** (float): Current time scale multiplier.
              - **physics_frequency_hz** (float): Physics update rate in Hz.
              - **aircraft_count** (int): Number of spawned aircraft.
-             - **preparing_aircraft** (list[str]): Names of the aircraft whose collision hulls are
-               still being made, as after the spawn of a new or edited vehicle; the simulator
-               refuses to start while any it would start are, and start() waits until none are
-               listed. One it would refuse anyway, with no ground under it say, is listed too.
+             - **preparing_aircraft** (list[str]): Names of the aircraft still being prepared:
+               their collision hulls being made, as after the spawn of a new or edited vehicle,
+               or, on Cesium tiles, the ground under where they started loading for the reload
+               stop() left waiting. The simulator refuses to start while any it would start
+               has its hulls being made, and while any reload waits for its ground; start()
+               waits until none are listed. One it would refuse anyway, with no ground under
+               it say, is listed too.
              - **level** (str): The open level's path, as levels() lists it.
    :rtype: SimStatus
 
@@ -169,6 +176,14 @@ Simulation settings
    Sets physics update rate in Hz. Only while the simulation is stopped.
 
    :param hz: Frequency in Hz.
+
+.. py:method:: PteroSim.set_seed(seed)
+
+   Sets the seed of every aircraft's sensor noise and of its parachute canopies' eddies. Only while the simulation is stopped.
+
+   With the same seed every Start draws the same noise and the same eddies.
+
+   :param seed: A 32-bit integer; 0 is the default. For different noise in every run, set a different seed before each Start.
 
 .. py:method:: PteroSim.set_mavlink_bind_address(address)
 
@@ -455,7 +470,7 @@ Aircraft management
 
    Use lat/lon/alt for geographic coordinates or x/y/z for Unreal Engine
    coordinates, one set in full and none of the other. Returns an Aircraft handle; all per-aircraft operations
-   (controls, sensors, navigation, racing) are methods on the handle.
+   (controls, sensors, racing) are methods on the handle.
    On a map with 3D tiles, the call waits until the ground under the point has loaded.
    The aircraft stands on the ground under the point, or with in_air starts with its CG at the point.
    Its yaw, pitch and roll are in the local horizon at the point.
@@ -599,7 +614,8 @@ Aircraft management
    not written to its files, so a respawn comes back on the stack its Controls.xml names.
 
    :param stack: "PX4", "ArduPilot" or "BetaFlight"; "Manual" to fly it by hand, which its Controls.xml
-                 must allow with pilot="multicopter" or pilot="direct"; "" leaves the aircraft driven by nobody.
+                 must allow with pilot="arducopter", "arduplane" or "arducopter-heli"; "" leaves the aircraft
+                 driven by nobody.
 
    :returns: The stack now fitted.
 
@@ -628,21 +644,24 @@ Aircraft management
              - **shown** (bool): Whether the walls are drawn.
              - **keep_out_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it out.
              - **keep_in_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it in.
+             - **width_px** (int): Width of the walls' lines in pixels, the same at any distance.
    :rtype: GeofenceDisplay
 
    :raises grpc.RpcError: NOT_FOUND when the aircraft is gone.
 
-.. py:method:: Aircraft.set_geofence_display(shown=None, keep_out_color=None, keep_in_color=None)
+.. py:method:: Aircraft.set_geofence_display(shown=None, keep_out_color=None, keep_in_color=None, width_px=None)
 
-   Show or hide the walls of this aircraft's geofence and set their colours, as the outliner's Show geofence does.
+   Show or hide the walls of this aircraft's geofence and set their look, as the outliner's Show geofence does.
 
    Like the outliner's switch, it belongs to this aircraft for this session and is not written to its files.
 
    :param shown: Draw the walls. None keeps the current choice.
    :param keep_out_color: Linear (r, g, b), each from 0 to 1, of the walls that keep it out. None keeps the current one.
    :param keep_in_color: The same, of the walls that keep it in. None keeps the current one.
+   :param width_px: Width of the walls' lines in pixels, 1 or more, the same at any distance. None keeps the current one.
 
-   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a colour channel outside 0 to 1.
+   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a colour channel outside 0 to 1 or
+       a width below 1.
 
 .. py:method:: Aircraft.play_effect(asset)
 
@@ -864,6 +883,38 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        simulation is not started, no sample has been taken yet, the
        sensor is disabled, or the empty name is ambiguous.
 
+.. py:method:: Aircraft.rangefinder(sensor_name="")
+
+   Get rangefinder reading for this aircraft. Requires the simulation started.
+
+   The beam looks along the sensor's forward axis; a pitch of -90 turns it straight down::
+
+       drone.add_sensor("rangefinder", "down")
+       drone.set_sensor_pose("down", (0, 0, 0), (0, -90, 0))
+       sim.start()
+       ...  # take off: on its legs the ground may be closer than min_range_m
+       reading = drone.rangefinder("down")
+       if reading.echo:
+           print(f"{reading.distance_m:.2f} m to the ground")
+
+   :param sensor_name: Sensor name from list_sensors(); empty selects the
+                       single rangefinder aboard (error if there are several).
+
+   :returns:
+
+             - **distance_m** (float): Distance along the beam in meters. With no echo, 0 when
+               something stands closer than min_range_m, and ``math.inf`` when nothing up to
+               max_range_m sends the beam back.
+             - **echo** (bool): Whether the beam came back from something between min_range_m and
+               max_range_m.
+             - **timestamp_simulation_s** (float): Simulation timestamp in seconds.
+   :rtype: RangefinderReading
+
+   :raises grpc.RpcError: NOT_FOUND if no such sensor, INVALID_ARGUMENT if the
+       named sensor is of a different type, FAILED_PRECONDITION if the
+       simulation is not started, no sample has been taken yet, the
+       sensor is disabled, or the empty name is ambiguous.
+
 .. py:method:: Aircraft.camera(sensor_name="Camera", *, timeout=10)
 
    Capture a camera frame from this aircraft (on-demand, blocks until GPU readback completes).
@@ -903,7 +954,7 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
    Add a sensor to this aircraft. Only before start() (config window), and not on a crashed aircraft until stop().
 
    :param sensor_type: One of "imu", "gps", "barometer", "airspeed",
-                       "temperature", "camera".
+                       "temperature", "camera", "depthcamera", "rangefinder".
    :param name: Desired name; empty uses the class default. A name already taken
                 on the aircraft is auto-suffixed (IMU -> IMU1).
 
@@ -1025,7 +1076,8 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        with the values together, update_hz among them (a camera's size or FOV
        out of range, its shutter_s longer than a frame at update_hz, or with
        stream on its host, port or bitrate), or parent is not "" and
-       names no gimbal the aircraft carries, by its exact name, or the sensor
+       names no gimbal the aircraft carries, by its exact name, or names one
+       add_payload() hung while the sensor is one of Sensors.xml, or the sensor
        is not a camera or depth camera, or inherit has a word that is not one of
        those, is empty, or holds any motion back on a sensor that is not a camera
        or depth camera.
@@ -1083,20 +1135,7 @@ Actuator control
              component_index, input_min, input_max, name.
    :rtype: Actuator mapping and channel count. ActuatorConfiguration fields
 
-.. py:method:: Aircraft.set_attitude(roll_rad=0.0, pitch_rad=0.0, yaw_rate_rad_sec=0.0, throttle=0.0, enabled=True)
-
-   Send an attitude command to the attitude controller running in C++ at physics rate, on the vehicle's own mixer.
-
-   When enabled, this controller overrides motor throttles from set_controls().
-
-   :param roll_rad: Desired roll angle in radians.
-   :param pitch_rad: Desired pitch angle in radians.
-   :param yaw_rate_rad_sec: Desired yaw rate in radians per second.
-   :param throttle: Base thrust in range [0, 1].
-   :param enabled: Enable or disable the attitude controller.
-
-   :raises grpc.RpcError: FAILED_PRECONDITION, with the reason, when enabled on a vehicle with no attitude controller yet
-       that is not running (before start(), or once it crashed) or whose model has no multicopter mixer.
+A vehicle the bundled ArduPilot flies under Manual takes its flight commands (arm, takeoff, land, a position to fly to) over MAVLink, as a real one does: from pymavlink or MAVSDK listening on UDP 14550, where its system id is its ``instance_id`` + 1.
 
 Flight model
 ^^^^^^^^^^^^
@@ -1284,41 +1323,27 @@ Rope, winch, net gun and parachute
    Session-only: the vehicle's files are never written, and a build panel number edit or an undo puts the file's
    numbers back. Returns the numbers after.
 
-Navigation
-^^^^^^^^^^
+.. py:method:: Aircraft.add_payload(kind, name, **attributes)
 
-.. py:method:: Aircraft.go_to(x, y, z, yaw=0.0, *, acceptance_radius_cm=0.0)
+   Hang one Payloads.xml line and its part on this aircraft: kind is the line's tag, attributes the file's, in its units.
 
-   Fly to a UE world position (cm) via pilot sticks and hold the given yaw.
+   kind is "gripper", "rope", "winch", "net_gun", "parachute", "mass" or "gimbal", and a line takes the attributes and
+   needs the numbers the file does: a gripper its radius, a mass its kg, and rope_params() of a rope line already hung
+   lists that kind's. A tuple is written "x y z", a bool true or false. A camera for a gimbal hung here is one of
+   add_sensor()'s: a sensor of the vehicle's file is refused on it. A gripper with ``parent=`` a rope or winch hangs on
+   its tip::
 
-   :param x: Target X position in UE cm.
-   :param y: Target Y position in UE cm.
-   :param z: Target Z position in UE cm.
-   :param yaw: Desired yaw in degrees (default 0.0).
-   :param acceptance_radius_cm: Arrival radius in cm (0 = controller default).
+       aircraft.add_payload("winch", "hoist", xyz=(0, 0, -0.1), length_m=2, max_length_m=20, diameter_m=0.002,
+                            linear_density_kg_m=0.0018, modulus_gpa=26.5, damping_s=0.005, break_force_n=4100,
+                            max_speed_m_s=1, max_tension_n=50)
+       aircraft.add_payload("gripper", "hook", parent="hoist", radius=0.3)
 
-   :raises grpc.RpcError: FAILED_PRECONDITION, with the reason, when the vehicle is not running (before start(), or once
-       it crashed), or when its model has no multicopter mixer.
+   Before start() only. Session-only, like add_sensor(): no save writes the line to the vehicle's files, so the next spawn
+   reads them as they were. Stop/Start keeps it; the build panel's Apply, renaming the aircraft or an undo to before it
+   takes it off.
 
-.. py:method:: Aircraft.land(yaw_deg=0.0, *, acceptance_radius_cm=0.0)
-
-   Descend at current XY using live AGL, then cut motors near ground.
-
-   :param yaw_deg: Desired yaw during descent in degrees (default 0.0).
-   :param acceptance_radius_cm: XY hold radius in cm (0 = controller default
-                                10 cm; must be 0 or >= 1).
-
-   .. note::
-
-      Returns immediately; landing completes asynchronously.
-      No completion notification is provided.
-
-   :raises grpc.RpcError: FAILED_PRECONDITION, with the reason, when the vehicle is not running (before start(), or once
-       it crashed), or when its model has no multicopter mixer.
-
-.. py:method:: Aircraft.cancel_go_to()
-
-   Stop GoTo navigation and zero pilot sticks.
+   :raises grpc.RpcError: FAILED_PRECONDITION if the sim has already started, INVALID_ARGUMENT, saying why, for a line the
+       file reader would refuse (an attribute the tag does not take, a missing number, a parent no part is named).
 
 Racing
 ^^^^^^
@@ -1916,6 +1941,20 @@ Values returned by the methods above. You do not construct these.
       :type: float
       :value: 0.0
 
+.. py:class:: RangefinderReading
+
+   Laser rangefinder sample.
+
+   .. py:attribute:: distance_m
+      :type: float
+
+   .. py:attribute:: echo
+      :type: bool
+
+   .. py:attribute:: timestamp_simulation_s
+      :type: float
+      :value: 0.0
+
 .. py:class:: SensorInfo
 
    One sensor's identity and pose (from list_sensors()).
@@ -2216,6 +2255,9 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: keep_in_color
       :type: tuple[float, float, float]
+
+   .. py:attribute:: width_px
+      :type: int
 
 .. py:class:: RopeInfo
 
