@@ -25,7 +25,8 @@ First Steps
 Build Your Own Vehicle
 ----------------------
 
-:doc:`editor/index`
+:doc:`editor/index` — Configure a vehicle and learn how to
+:ref:`place sensors and components with the gizmo <vehicle-placement-gizmo>`.
 
 Cesium ion
 ----------
