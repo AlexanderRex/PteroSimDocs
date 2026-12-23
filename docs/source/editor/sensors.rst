@@ -9,10 +9,10 @@ redundant physical sensors does not make the connected autopilot fuse all of
 them. Multiple active camera streams are announced separately.
 
 The add menu offers ``airspeed``, ``barometer``, ``camera``, ``depthcamera``,
-``gps``, ``imu``, and ``temperature`` sensors. This page covers the barometer,
-IMU, GPS, and onboard streaming camera. Airspeed data is also sent to PX4
-through ``HIL_SENSOR``. Depth-camera, airspeed, and temperature fields are not
-covered here.
+``gps``, ``imu``, ``rangefinder``, and ``temperature`` sensors. This page
+covers the barometer, IMU, GPS, rangefinder, and onboard streaming camera.
+Airspeed data is also sent to PX4 through ``HIL_SENSOR``. Depth-camera,
+airspeed, and temperature fields are not covered here.
 
 Common fields
 -------------
@@ -230,6 +230,74 @@ The simulated receiver always reports a 3D fix, 12 visible satellites, and
 HDOP and VDOP of 1; these values are not editor fields. When noise is enabled,
 PX4 also receives the horizontal and vertical drift sigmas as the GPS accuracy.
 When noise is disabled, those reported accuracies are zero.
+
+Rangefinder
+-----------
+
+The rangefinder is a laser that measures the distance along its beam, in
+metres. It looks along its positive X axis, so a pitch of -90 degrees in
+**Orientation (deg)** points it straight down. **Position (m)** is where the
+beam starts. The default values are those of the Benewake TF03-100.
+
+The beam meets the ground, buildings, props, wrecks, and other aircraft, and
+passes through the vehicle that carries it. Water sends nothing back. In step
+mode it does not see other aircraft.
+
+A reading has a distance and an echo flag. With an echo, the distance is to the
+nearest surface the beam met past **min_range_m**. Without one, the distance is
+0 when something stands closer than that, and infinity when nothing sends the
+beam back.
+
+**accuracy_m**
+   Accuracy at short range, in metres. The sensor draws one constant offset
+   when the simulation starts, and a new one at every step-mode reset, with
+   this value as three standard deviations. Zero, together with a zero
+   **accuracy_share**, disables the offset.
+
+**accuracy_share**
+   Accuracy at long range, as a share of the distance: 0.01 is 1%. It replaces
+   **accuracy_m** where it gives the larger error.
+
+**beam_deg**
+   Full angle of the beam in degrees, from 0 to 90. A beam of 0.5 degrees
+   covers a spot 0.9 m wide at 100 m. The beam is made of seven rays, one in the
+   middle and six around the edge, and the nearest echo gives the reading. An
+   object thinner than the gap between the rays, half the width of the spot, can
+   be missed. Zero makes the beam a single ray.
+
+**max_range_m**
+   Longest distance measured, in metres, on a surface that faces the sensor.
+   The range is shorter on a slanted surface: 71% of it at 60 degrees from
+   facing. The colour and material of the surface do not change it, so
+   lower it to model a dark target or strong sunlight.
+
+**min_range_m**
+   End of the blind zone, in metres. The sensor cannot measure anything closer.
+
+**resolution_m**
+   Step of the reading in metres. The final value is rounded to the nearest
+   multiple of this number. Zero disables rounding.
+
+**white_sigma_m**
+   Standard deviation of independent Gaussian error on every reading, in
+   metres. Zero disables it.
+
+From Python, ``rangefinder()`` returns the latest reading. A step-mode
+observation carries it as ``<name>_range_m``, which holds **max_range_m**
+instead of infinity, and ``<name>_range_echo``.
+
+PX4 and ArduPilot receive the enabled rangefinders numbered by name in
+alphabetical order. The log lists the numbers when the autopilot connects.
+
+- **PX4** receives each reading as ``DISTANCE_SENSOR``, from at most 10
+  sensors, numbered from 0 as in ``listener distance_sensor -i 0``. Its height
+  estimate uses only a sensor that points straight down.
+- **ArduPilot** SITL, 4.5 or later, reads the first six, numbered from 1. For
+  sensor ``n``, set ``RNGFNDn_TYPE`` to 100, ``RNGFNDn_ORIENT`` to the
+  direction it points, and the limits to its range: ``RNGFNDn_MIN`` and
+  ``RNGFNDn_MAX`` in metres since ArduPilot 4.7, ``RNGFNDn_MIN_CM`` and
+  ``RNGFNDn_MAX_CM`` in centimetres before it. ArduPilot's own default maximum
+  is 7 m.
 
 Camera
 ------
