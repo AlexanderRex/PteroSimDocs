@@ -1004,7 +1004,7 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        FAILED_PRECONDITION if the sim has already started, or if the aircraft
        crashed and the sim has not been stopped since.
 
-.. py:method:: Aircraft.set_sensor_param(name, *, enabled=None, update_hz=None, noise=None, logging=None, parent=None, inherit=None, **fields)
+.. py:method:: Aircraft.set_sensor_param(name, *, enabled=None, update_hz=None, noise=None, parent=None, inherit=None, **fields)
 
    Update sensor parameters. Only the given (non-None) fields are applied.
 
@@ -1056,7 +1056,6 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
                      rate. Above the physics rate the sensor reports at most once a physics step,
                      and the start says which sensors do, on screen and in the log.
    :param noise: Enable/disable sensor noise.
-   :param logging: Enable/disable per-sensor logging.
    :param parent: The gimbal whose head a render sensor rides, by its name in
                   list_gimbals(); ``""`` puts it back on the airframe. Only before start().
    :param inherit: What a camera or depth camera takes from what it rides, words from
