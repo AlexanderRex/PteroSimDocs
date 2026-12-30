@@ -334,6 +334,16 @@ Image
    Horizontal field of view in degrees. The accepted range is 1 to 170
    degrees. It applies to captured frames and to the onboard view.
 
+**fpv**
+   Marks the camera the pilot flies by. The onboard view of this camera shows
+   the first-person flight display: the flight mode, the horizon, warnings, the
+   battery if the vehicle has one, and, after **Start**, height, ground speed,
+   time, and the distance and direction to the place the run started from. The
+   view fills the screen and keeps the captured frame's width; a screen wider
+   than the frame cuts its top and bottom. Captured frames and streams stay
+   whole and never carry the display. The onboard views of other sensors show
+   the picture alone.
+
 **image_height**
    Output height in pixels, from 64 to 4096.
 
