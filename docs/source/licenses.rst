@@ -62,9 +62,8 @@ From Python
 A script meets the same limits. ``set_wind`` and ``set_turbulence`` raise
 ``PERMISSION_DENIED`` without an Edu or Pro license, and ``spawn`` is refused
 above the number of aircraft. ``set_time_scale`` needs a Pro license; without it
-the simulation stays at 1.0, which ``status().time_scale`` shows. In step mode a
-``step`` takes at least as long as the time it simulates, unless the license is
-Pro.
+the simulation stays at 1.0, which ``status().time_scale`` shows. Step mode runs
+no faster than real time unless the license is Pro.
 
 When the two hours of the Free license are over, every call raises
 ``PERMISSION_DENIED``.

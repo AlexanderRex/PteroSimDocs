@@ -71,7 +71,8 @@ A script does not connect
 
 ``PteroSim()`` connects to ``localhost:10010``. Check that PteroSim is running. If
 the script runs and nothing changes on the screen, another copy of PteroSim
-answers it, perhaps one started without a window: close that copy.
+answers it, perhaps one started without a window. Close both copies and start
+PteroSim again.
 
 The port is open only to the computer PteroSim runs on. WSL reaches it with
 ``networkingMode=mirrored`` in ``.wslconfig``. From another computer, forward it

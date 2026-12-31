@@ -35,8 +35,8 @@ Install PteroSim
 
    .. code-block:: bash
 
-      mkdir PteroSim-v0.6.0
-      tar -xf PteroSim-v0.6.0-Linux.tar.xz -C PteroSim-v0.6.0
+      mkdir PteroSim
+      tar -xf PteroSim-v*-Linux.tar.xz -C PteroSim
 
 3. Start ``PteroSim.exe`` on Windows or ``./PteroSim.sh`` on Linux, and accept
    the license agreement. PteroSim then asks whether it may send crash reports

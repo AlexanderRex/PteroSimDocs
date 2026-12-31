@@ -101,7 +101,7 @@ gamepad.
      - Left bumper
 
 The gripper takes a load within its reach. To put a load in the scene, drop a
-``.glb`` file from your file manager onto the ground.
+``.glb`` file from your file manager onto the ground before you click **Start**.
 
 .. list-table:: Move the camera while you fly no aircraft
    :header-rows: 1
