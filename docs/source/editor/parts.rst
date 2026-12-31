@@ -13,6 +13,10 @@ Add a mesh
 1. Choose the kind above the **Drop a .glb here** area.
 2. Drop one or more ``.glb`` files on the area.
 
+.. image:: ../Images/editor_parts.png
+   :alt: Parts section of the vehicle editor with one part open
+   :class: no-float-left
+
 PteroSim copies each file into the vehicle's ``meshes`` directory, so the
 vehicle can be moved to another computer as one directory. Drop the same file
 again to use it for another part: four propellers can share one mesh. A
@@ -22,7 +26,7 @@ A finished edit is saved to ``Visual.xml`` at once and the vehicle in the scene
 follows it. **Ctrl+Z** takes the last edit back.
 
 Parts are listed by kind. Open a part to edit it and to place it in the scene
-with the gizmo. The bin button takes the part off the vehicle and leaves its
+with the gizmo. The cross takes the part off the vehicle and leaves its
 file in ``meshes``.
 
 Kinds
