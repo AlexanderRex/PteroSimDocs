@@ -30,6 +30,8 @@ The files of an aircraft are shown in
 Scene
 -----
 
+:doc:`scene` — Levels, the place on the planet, weather, wind, and the time of day.
+
 :doc:`cesium_ion` — Connect PteroSim to Cesium ion and open Earth, Mars, and other tiled worlds.
 
 `PteroSim Level Kit <https://github.com/PteroLabsAI/PteroSimLevelKit>`_ — Make a
@@ -42,8 +44,10 @@ SITL Simulation
 
 :doc:`sitl_simulation_ardupilot` — ArduPilot SITL single-instance and multi-instance launches.
 
-Python API
-----------
+Python
+------
+
+:doc:`python_guide` — A first script, camera frames, step mode, and ROS 2.
 
 :doc:`python_api` — Every call of the Python SDK.
 
@@ -67,8 +71,10 @@ What changed in each release is on the `releases page
    licenses
    troubleshooting
    editor/index
+   scene
    cesium_ion
    sitl_simulation_px4
    sitl_simulation_ardupilot
+   python_guide
    python_api
    headless
