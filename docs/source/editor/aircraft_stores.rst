@@ -190,6 +190,10 @@ and parachutes cannot be added or removed while the simulation is running.
 Selecting a rope, winch, net gun, or parachute opens the **Rope** section. Its
 first rows are the same for all four:
 
+.. image:: ../Images/editor_aircraft_stores_rope.png
+   :alt: Rope section of the vehicle editor
+   :class: no-float-left
+
 **Name**
    The name shown in the aircraft tree and written to ``Payloads.xml``. A
    gripper on the line's end and a Winch, Net gun, or Parachute binding refer to
@@ -475,10 +479,14 @@ Payload mass
 
 A payload mass is a weight at a point of the vehicle: a battery pack, a camera,
 or cargo that has no part of its own. It moves the centre of mass and changes
-the inertia. Nothing is drawn for it.
+the inertia. It has no mesh.
 
 Add one with **+ Add** |rarr| **Mass** in the aircraft tree. The new mass weighs
 0.1 kg.
+
+.. image:: ../Images/editor_aircraft_stores_mass.png
+   :alt: Payload mass section of the vehicle editor
+   :class: no-float-left
 
 **Name**
    The name shown in the aircraft tree and written to ``Payloads.xml``. No two
