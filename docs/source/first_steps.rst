@@ -4,16 +4,16 @@ First Steps
 Fly an aircraft by hand, with a gamepad or the keyboard. ArduPilot, which comes
 with PteroSim, flies it under your sticks as it would a real one.
 
-On the first launch PteroSim offers a tutorial that leads you through the same
-steps. **Menu** |rarr| **Tutorial** starts it again at any time.
+When it starts, PteroSim offers a tutorial that leads you through the same steps.
+**Menu** |rarr| **Tutorial** opens it later.
 
 Place an aircraft and take off
 ------------------------------
 
 1. In the **Outliner** on the right, click **+ Add** and drag an aircraft, such
    as ``F450``, from the **Place** list onto the ground. A click on its name
-   places it for you. Aircraft can be placed only while the simulation
-   is stopped.
+   places it for you, always in the same spot, so drag the second one. Aircraft
+   can be placed only while the simulation is stopped.
 
    .. image:: Images/outliner_add.jpg
       :alt: The + Add menu of the Outliner with the Place list
@@ -24,10 +24,14 @@ Place an aircraft and take off
 3. Press ``P`` to take the controls.
 
 4. Press ``Enter`` to arm the motors. If they do not arm, the display says why.
+   A copter that stays on the ground with the throttle down stops its motors after
+   10 seconds: press ``Enter`` again.
 
-5. Hold ``Space``, or the left stick up, to take off. The throttle stays where
-   you leave the keys: tap ``Left Ctrl`` until the display shows **THR** near
-   50 %, and in the **ALTITUDE HOLD** mode the aircraft holds its height.
+5. Hold ``Space``, or the left stick up, and a copter takes off. The throttle
+   stays where you leave the keys: tap ``Left Ctrl`` until the display shows
+   **THR** near 50 %, and in the **ALTITUDE HOLD** mode it holds its height. An
+   airplane needs a run first: open the throttle in the same way, and pull the
+   nose up with ``S``, or the right stick down, once it is fast.
 
    .. image:: Images/manual_flight.jpg
       :alt: F450 in the air with the flight display
@@ -41,7 +45,10 @@ Keys and buttons
 ----------------
 
 These are the defaults. Change them under **Menu** |rarr| **Settings** |rarr|
-**Controls**. The gamepad's buttons are named as on an Xbox gamepad.
+**Controls**, all but ``Esc``, ``F11``, the sticks and the mouse. The letters are
+those of a US keyboard: on another one the keys keep their places, and
+**Controls** shows their names. The gamepad's buttons are named as on an Xbox
+gamepad.
 
 .. list-table:: Fly the aircraft
    :header-rows: 1
@@ -93,6 +100,9 @@ These are the defaults. Change them under **Menu** |rarr| **Settings** |rarr|
      - ``H``
      - Left bumper
 
+The gripper takes a load within its reach. To put a load in the scene, drop a
+``.glb`` file from your file manager onto the ground.
+
 .. list-table:: Move the camera while you fly no aircraft
    :header-rows: 1
    :widths: 40 60
@@ -121,8 +131,9 @@ and the way and the distance back to the start.
 
 ``Tab`` steps through the views: the camera behind the aircraft, the camera mast
 on the ground, and the aircraft's own cameras. Add more masts with **+ Add**
-|rarr| **Camera mast**; **Watches** sets the aircraft a mast follows. The F450
-and the x500 also have a first-person view with an on-screen display:
+|rarr| **Camera mast**; **Watches** sets the aircraft a mast follows. An aircraft
+with a camera marked ``fpv`` in its :doc:`sensors <editor/sensors>`, the F450 for
+one, has a first-person view with an on-screen display:
 
 .. image:: Images/first_person_view.jpg
    :alt: First-person view of the F450 with its on-screen display
@@ -131,7 +142,8 @@ and the x500 also have a first-person view with an on-screen display:
 Fly with your own autopilot
 ---------------------------
 
-**Control source**, in the details of the selected aircraft, sets what flies it:
+**Control source**, in the details of the selected aircraft, sets what flies it.
+Choose it while the simulation is stopped:
 
 .. image:: Images/control_source_panel.png
    :alt: Details of the selected aircraft with its control source

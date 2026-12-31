@@ -20,8 +20,8 @@ System requirements
 * GPU: RTX 2070+ / RX 5700+
 * Storage: 10 GB SSD
 
-PteroSim needs an internet connection to start: it checks the license, the free
-one included.
+PteroSim needs an internet connection while it runs: it checks the license, the
+free one included.
 
 Install PteroSim
 ----------------
@@ -35,10 +35,12 @@ Install PteroSim
 
    .. code-block:: bash
 
-      tar -xf PteroSim-v*-Linux.tar.xz
+      mkdir PteroSim-v0.6.0
+      tar -xf PteroSim-v0.6.0-Linux.tar.xz -C PteroSim-v0.6.0
 
 3. Start ``PteroSim.exe`` on Windows or ``./PteroSim.sh`` on Linux, and accept
-   the license agreement.
+   the license agreement. PteroSim then asks whether it may send crash reports
+   and usage data.
 
 You can now :doc:`fly by hand <first_steps>`. Nothing else has to be installed
 for that. To update, unpack the new release into a new folder.
@@ -50,8 +52,8 @@ Install the Python SDK
 ----------------------
 
 The SDK comes with every release, in the version that release needs. It takes
-Python 3.10 or later. Install it from the release folder, in a virtual
-environment:
+`Python <https://www.python.org/downloads/>`_ 3.10 to 3.13. Install it from the
+release folder, in a virtual environment:
 
 .. code-block:: powershell
 
@@ -68,6 +70,9 @@ environment:
    python3 -m venv pterosim-venv
    source pterosim-venv/bin/activate
    python -m pip install ./PteroSim/Plugins/PteroSimScripting/SDK/python
+
+If PowerShell refuses to run ``Activate.ps1``, allow scripts for your user with
+``Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`` and activate again.
 
 After an update of PteroSim, install the SDK again from the new release folder.
 
@@ -87,8 +92,7 @@ examples.
 Autopilots and ground stations
 ------------------------------
 
-ArduPilot is built into PteroSim for flying by hand. To run an autopilot of your
-own, install what you need of these:
+To run an autopilot of your own, install what you need of these:
 
 * `PX4 <https://docs.px4.io/main/en/dev_setup/dev_env_linux_ubuntu>`_, see
   :doc:`sitl_simulation_px4`
