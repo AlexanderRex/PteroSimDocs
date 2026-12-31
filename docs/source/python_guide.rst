@@ -89,8 +89,9 @@ and ``RawStream`` reads the lossless ``raw_stream``. See :doc:`python_api`.
 Reinforcement learning: step mode
 ---------------------------------
 
-In step mode the aircraft move only when the script steps them, as fast as the
-processor allows. Every aircraft is one environment:
+In step mode the aircraft move only when the script steps them. With a Pro license
+they go as fast as the processor allows, without it no faster than real time. Every
+aircraft is one environment:
 
 .. code-block:: python
 
@@ -123,7 +124,7 @@ processor allows. Every aircraft is one environment:
 - An environment that crashed stands still until it is reset.
 
 All aircraft must have the same channels, and no flight stack may drive them.
-Training on more than five aircraft needs a Pro license, see :doc:`licenses`. Run PteroSim
+The license sets how many aircraft there may be, see :doc:`licenses`. Run PteroSim
 with ``-nullrhi`` to train without graphics, see :doc:`headless`.
 
 `The reinforcement learning example
@@ -135,5 +136,5 @@ ROS 2
 
 `pterosim_cameras.py
 <https://github.com/PteroLabsAI/PteroSimScripts/blob/main/python_examples/pterosim_cameras.py>`_
-flies a ring of x500 on PX4 and publishes their cameras as ROS 2 topics. PX4 and ArduPilot connect to ROS 2 by
-their own means, as on a real aircraft.
+flies a ring of x500 on PX4 and publishes their cameras as ROS 2 topics. PX4 and
+ArduPilot connect to ROS 2 by their own means, as on a real aircraft.
