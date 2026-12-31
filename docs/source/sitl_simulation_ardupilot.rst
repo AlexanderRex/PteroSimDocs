@@ -160,15 +160,11 @@ Before arming
 
 Check that:
 
-- the PteroSim Output Log shows ``ArduPilot UDP transport listening on`` for
-  ports 9002 and 9012;
+- PteroSim's log shows ``ArduPilot: listening on UDP`` for ports 9002 and
+  9012;
 - MAVProxy prints ``Detected vehicle 1:1`` and ``Detected vehicle 2:1``;
 - each SITL prints ``EKF3 IMU0 is using GPS``.
 
 A normal arm command then works.
 
-If an aircraft does not connect, check its ``-I`` number, its flight stack,
-``WIN_HOST`` and the Windows firewall. A SITL still running from an earlier
-launch keeps sending to its port and takes over the next aircraft with that
-instance ID, so close any leftover ``arducopter``, ``arduplane`` and
-``mavproxy.py`` processes before you start again.
+If an aircraft does not connect, see :doc:`troubleshooting`.
