@@ -4,7 +4,7 @@ Collision
 PteroSim builds the shape a vehicle collides with from its meshes: the
 :doc:`Parts <parts>` of ``Visual.xml``. A part added, moved, or replaced changes
 the shape at the next **Start**. Every motor that turns a propeller or a rotor
-needs a **Propeller** part: without its mesh the simulation does not start.
+needs a **Propeller** part: without its mesh the vehicle does not start.
 
 The shape has three kinds of pieces:
 
