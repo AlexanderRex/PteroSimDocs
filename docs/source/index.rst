@@ -8,46 +8,53 @@ Welcome to the PteroSim documentation.
    :align: left
    :width: 100%
 
-.. note::
+Start here
+----------
 
-   This project is under active development.
+:doc:`getting_started` — System requirements, download, and the Python SDK.
 
-Getting Started
----------------
+:doc:`first_steps` — Place an aircraft and fly it by hand; keys and buttons.
 
-:doc:`getting_started` — System requirements, software requirements, and setup instructions.
+:doc:`licenses` — What Free, Edu and Pro allow, and how to enter a key.
 
-First Steps
------------
-
-:doc:`first_steps` — Basic spawning workflow for aircraft and payloads.
+:doc:`troubleshooting` — The log, connections, and what to check first.
 
 Build Your Own Vehicle
 ----------------------
 
-:doc:`editor/index`
+:doc:`editor/index` — Edit an aircraft in PteroSim or make your own. Its files
+are shown in `PteroSimAircrafts <https://github.com/PteroLabsAI/PteroSimAircrafts>`_.
 
-Cesium ion
-----------
+Scene
+-----
 
 :doc:`cesium_ion` — Connect PteroSim to Cesium ion and open Earth, Mars, and other tiled worlds.
+
+`PteroSim Level Kit <https://github.com/PteroLabsAI/PteroSimLevelKit>`_ — Make a
+level or an effect of your own in Unreal Engine and load it into PteroSim.
 
 SITL Simulation
 ---------------
 
 :doc:`sitl_simulation_px4` — PX4 SITL workflow with QGroundControl.
+
 :doc:`sitl_simulation_ardupilot` — ArduPilot SITL single-instance and multi-instance launches.
 
 Python API
 ----------
 
-:doc:`python_api` — Python API commands for programmatic simulation control.
-For ready-to-run usage examples, see `PteroSimScripts on GitHub <https://github.com/AlexanderRex/PteroSimScripts>`_.
+:doc:`python_api` — Every call of the Python SDK.
+
+`PteroSimScripts <https://github.com/PteroLabsAI/PteroSimScripts>`_ — Example
+scripts: cameras, two ArduPilot drones, weather, reinforcement learning, ROS 2.
 
 Headless & Automation
 ---------------------
 
 :doc:`headless` — Windowless runs for CI, Docker, and RL: render flags and headless EULA consent.
+
+What changed in each release is on the `releases page
+<https://github.com/PteroLabsAI/PteroSim-UAV-Simulator/releases>`_.
 
 .. toctree::
    :maxdepth: 1
@@ -55,6 +62,8 @@ Headless & Automation
 
    getting_started
    first_steps
+   licenses
+   troubleshooting
    editor/index
    cesium_ion
    sitl_simulation_px4
