@@ -44,8 +44,8 @@ After a crash press ``R``: you are back at the start, armed and at the controls.
 Keys and buttons
 ----------------
 
-These are the defaults. Change them under **Menu** |rarr| **Settings** |rarr|
-**Controls**, all but ``Esc``, ``F11``, the sticks and the mouse. The letters are
+These are the defaults. Change them under **Menu** |rarr| **Settings…** |rarr|
+**Controls**, see :doc:`settings`, all but ``Esc``, ``F11``, the sticks and the mouse. The letters are
 those of a US keyboard: on another one the keys keep their places, and
 **Controls** shows their names. The gamepad's buttons are named as on an Xbox
 gamepad.
