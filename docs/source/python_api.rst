@@ -167,9 +167,13 @@ Simulation settings
 
 .. py:method:: PteroSim.set_time_scale(scale)
 
-   Sets simulation time multiplier (e.g. 2.0 = 2x real time).
+   Sets simulation time multiplier (e.g. 2.0 = 2x real time). Any but 1.0 needs a Pro license.
 
-   :param scale: Time scale factor.
+   :param scale: Time scale factor, from 0.1 to 100.
+
+   :raises grpc.RpcError: PERMISSION_DENIED without a Pro license, where it
+       stays 1.0; INVALID_ARGUMENT out of range; FAILED_PRECONDITION
+       while the simulation is running.
 
 .. py:method:: PteroSim.set_physics_frequency(hz)
 
@@ -479,9 +483,9 @@ Aircraft management
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
    :param alt: Altitude in meters.
-   :param x: X coordinate in UE units.
-   :param y: Y coordinate in UE units.
-   :param z: Z coordinate in UE units.
+   :param x: X coordinate in UE cm.
+   :param y: Y coordinate in UE cm.
+   :param z: Z coordinate in UE cm.
    :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
    :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
    :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
@@ -526,6 +530,9 @@ Aircraft management
              - **mavlink_port** (int): Deprecated, use link_port. The link port of a PX4 aircraft, 0 for any other.
              - **flight_stack** (str): "PX4", "ArduPilot", "BetaFlight", "Manual"; "" when no stack drives it.
              - **link_port** (int): Port the flight stack connects to; 0 when no stack drives it or under Manual.
+             - **x**, **y**, **z** (float): Position in UE cm.
+             - **lat**, **lon** (float): Position in degrees (WGS84).
+             - **alt** (float): Altitude in meters (WGS84).
              - **yaw**, **pitch**, **roll** (float): Degrees in the local horizon at the aircraft, as set_pose()
                takes them; yaw from East, in [0, 360).
              - **rpm** (list[float]): Each engine's propeller or rotor RPM, in Propulsion.xml order.
@@ -583,9 +590,9 @@ Aircraft management
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
    :param alt: Altitude in meters.
-   :param x: X coordinate in UE units.
-   :param y: Y coordinate in UE units.
-   :param z: Z coordinate in UE units.
+   :param x: X coordinate in UE cm.
+   :param y: Y coordinate in UE cm.
+   :param z: Z coordinate in UE cm.
    :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
    :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
    :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
@@ -595,7 +602,7 @@ Aircraft management
                    point takes to load (default None). A pose out of time is still made once the
                    ground has loaded, if the simulation is stopped then.
 
-   :returns: Where it stands, (x, y, z) in UE units.
+   :returns: Where it stands, (x, y, z) in UE cm.
 
    :raises ValueError: a timeout not over 0, or a position that is not one full set alone.
    :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, when the
@@ -693,9 +700,9 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
    :param alt: Altitude in meters.
-   :param x: X coordinate in UE units.
-   :param y: Y coordinate in UE units.
-   :param z: Z coordinate in UE units.
+   :param x: X coordinate in UE cm.
+   :param y: Y coordinate in UE cm.
+   :param z: Z coordinate in UE cm.
    :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
    :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
    :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
@@ -751,9 +758,9 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
    :param alt: Altitude in meters.
-   :param x: X coordinate in UE units.
-   :param y: Y coordinate in UE units.
-   :param z: Z coordinate in UE units.
+   :param x: X coordinate in UE cm.
+   :param y: Y coordinate in UE cm.
+   :param z: Z coordinate in UE cm.
    :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
    :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
    :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
@@ -761,7 +768,7 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
                    point takes to load (default None). A pose out of time is still made once the
                    ground has loaded, if the simulation is stopped then.
 
-   :returns: Where it stands, (x, y, z) in UE units.
+   :returns: Where it stands, (x, y, z) in UE cm.
 
    :raises ValueError: a timeout not over 0, or a position that is not one full set alone.
    :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, when the
@@ -945,9 +952,10 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
    Read-only — allowed at any time, before or after start().
 
-   :returns: List of SensorInfo (name, type, enabled, update_hz, position, orientation,
-             fields -- the type's own attributes as text, keyed as set_sensor_param() takes them --
-             parent, the gimbal it rides, and inherit, what it takes from it).
+   :returns: List of SensorInfo (name, type, enabled, update_hz, position in meters and
+             orientation in degrees as set_sensor_pose() takes them, fields -- the type's
+             own attributes as text, keyed as set_sensor_param() takes them -- parent, the
+             gimbal it rides, and inherit, what it takes from it).
 
 .. py:method:: Aircraft.add_sensor(sensor_type, name="")
 
@@ -1004,7 +1012,7 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        FAILED_PRECONDITION if the sim has already started, or if the aircraft
        crashed and the sim has not been stopped since.
 
-.. py:method:: Aircraft.set_sensor_param(name, *, enabled=None, update_hz=None, noise=None, logging=None, parent=None, inherit=None, **fields)
+.. py:method:: Aircraft.set_sensor_param(name, *, enabled=None, update_hz=None, noise=None, parent=None, inherit=None, **fields)
 
    Update sensor parameters. Only the given (non-None) fields are applied.
 
@@ -1056,7 +1064,6 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
                      rate. Above the physics rate the sensor reports at most once a physics step,
                      and the start says which sensors do, on screen and in the log.
    :param noise: Enable/disable sensor noise.
-   :param logging: Enable/disable per-sensor logging.
    :param parent: The gimbal whose head a render sensor rides, by its name in
                   list_gimbals(); ``""`` puts it back on the airframe. Only before start().
    :param inherit: What a camera or depth camera takes from what it rides, words from
@@ -1159,7 +1166,8 @@ Flight model
 
    :raises ValueError: No path given.
    :raises grpc.RpcError: NOT_FOUND for an unknown aircraft, or naming a path that is malformed, missing
-       from the model or a folder of properties such as "fcs"; FAILED_PRECONDITION before start().
+       from the model or a folder of properties such as "fcs"; FAILED_PRECONDITION before start();
+       PERMISSION_DENIED for a vehicle whose files ship sealed.
 
 Gimbal
 ^^^^^^
