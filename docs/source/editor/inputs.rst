@@ -3,9 +3,9 @@ Inputs
 
 Inputs maps channels from an autopilot actuator frame to motors, control
 surfaces, gimbals, grippers, winches, net guns, parachutes, and other writable
-vehicle properties. A vehicle can have many bindings. Every numbered binding uses the
-same fields, and one frame channel can be assigned to several destinations
-when one signal must drive several parts.
+vehicle properties. A vehicle can have many bindings. Every numbered binding
+uses the same fields, and one frame channel can be assigned to several
+destinations when one signal must drive several parts.
 
 .. image:: ../Images/editor_inputs.png
    :alt: Inputs section with motor and elevator channel bindings
@@ -42,9 +42,14 @@ Bindings
    properties published by the loaded flight model. Of the model properties,
    the list contains properties declared by the vehicle and JSBSim command
    inputs. The list is searchable. Any other writable property path can be
-   entered directly. Winch, NetGun, and Parachute bindings are not offered here; they
-   are written in the vehicle's ``Payloads.xml``, as described in
-   :doc:`Aircraft Stores <aircraft_stores>`.
+   entered directly.
+
+   Winch, NetGun, and Parachute bindings are not offered here; they are written
+   in the vehicle's ``Payloads.xml``, as described in :doc:`Aircraft Stores
+   <aircraft_stores>`. Edit the file while the vehicle is not in the scene, then
+   place the vehicle. The simulation refuses to start when a Gripper, Winch,
+   NetGun, or Parachute binding names a part the vehicle does not have, or when
+   two bindings name the same one.
 
    Before the model has been loaded by **Apply to FDM**, its properties are
    not available to the panel. The menu then says **Apply once and this
