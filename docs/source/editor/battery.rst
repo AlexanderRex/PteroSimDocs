@@ -45,9 +45,8 @@ the simulation. A vehicle can have one battery pack. Add it with **+ Add** →
 **Initial charge (%)**
    Charge level at the start of each run, from 0 to 100%. It determines the
    initial resting voltage from the chemistry curve and how much capacity
-   remains. Restarting the simulation restores this charge level. Zero charge
-   is not a motor cutoff: the voltage still follows the chemistry curve at
-   0%.
+   remains. Restarting the simulation restores this charge level. With no
+   charge left, the pack gives no voltage and the motors stop.
 
 **Warning under (%)**
    Low-battery threshold, from 0 to 100%. The manual-flight HUD shows a
