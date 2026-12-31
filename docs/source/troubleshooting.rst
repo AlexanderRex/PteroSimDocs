@@ -95,8 +95,8 @@ With ``-nullrhi`` PteroSim draws nothing, cameras included. Use
 The simulation is slower than real time
 ---------------------------------------
 
-- Lower **Quality** and **Render scale** under **Menu** |rarr| **Settings**
-  |rarr| **Graphics**.
+- Lower **Quality** and **Render scale** under **Menu** |rarr| **Settings…**
+  |rarr| **Graphics**, see :doc:`settings`.
 - Click **Stop** and lower **Physics, Hz** in the bar at the top, unless your
   flight stack needs the rate you set.
 - Close other programs that use the graphics card.

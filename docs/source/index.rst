@@ -15,6 +15,8 @@ Start here
 
 :doc:`first_steps` — Place an aircraft and fly it by hand; keys and buttons.
 
+:doc:`settings` — Graphics, display, sound, keys, and what PteroSim sends about itself.
+
 :doc:`licenses` — What Free, Edu and Pro allow, and how to enter a key.
 
 :doc:`troubleshooting` — The log, connections, and what to check first.
@@ -68,6 +70,7 @@ What changed in each release is on the `releases page
 
    getting_started
    first_steps
+   settings
    licenses
    troubleshooting
    editor/index
