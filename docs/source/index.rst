@@ -22,8 +22,10 @@ Start here
 Build Your Own Vehicle
 ----------------------
 
-:doc:`editor/index` — Edit an aircraft in PteroSim or make your own. Its files
-are shown in `PteroSimAircrafts <https://github.com/PteroLabsAI/PteroSimAircrafts>`_.
+:doc:`editor/index` — Edit an aircraft in PteroSim or make your own, and
+:ref:`place its sensors and components with the gizmo <vehicle-placement-gizmo>`.
+The files of an aircraft are shown in
+`PteroSimAircrafts <https://github.com/PteroLabsAI/PteroSimAircrafts>`_.
 
 Scene
 -----
