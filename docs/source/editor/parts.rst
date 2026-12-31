@@ -37,8 +37,8 @@ Kinds
    leg.
 
 **Propeller**
-   Spun by a motor. Its hub stands at that motor's **Location (m)** under
-   :doc:`propulsion`, and it turns at the motor's speed. The simulation does not
+   Spun by a motor. Its hub stands at that motor's **Location, m** under
+   :doc:`propulsion`, and it turns at the motor's speed. The vehicle does not
    start while a motor that turns a propeller or a rotor has no such part.
 
 **Surface**
@@ -87,7 +87,8 @@ Fields
    The list offers ``elevator``, ``left-aileron``, ``right-aileron``, ``rudder``,
    ``flap``, ``speedbrake``, and ``spoilers``. For another property of the flight
    model, read in degrees, write its path as the ``source`` of the surface in
-   ``Visual.xml``.
+   ``Visual.xml``. Edit the file while the vehicle is not in the scene, then
+   place the vehicle.
 
 **Name**
    What other parts call this part in **Rides**. Renaming it updates them.
