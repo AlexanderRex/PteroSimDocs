@@ -49,7 +49,7 @@ Bindings
    <aircraft_stores>`. Edit the file while the vehicle is not in the scene, then
    place the vehicle. The simulation refuses to start when a Gripper, Winch,
    NetGun, or Parachute binding names a part the vehicle does not have, or when
-   two bindings name the same one.
+   two bindings of the selected flight stack name the same one.
 
    Before the model has been loaded by **Apply to FDM**, its properties are
    not available to the panel. The menu then says **Apply once and this

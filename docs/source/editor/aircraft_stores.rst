@@ -31,13 +31,13 @@ vehicle may contain more than one gimbal.
    contain a period because a period separates a gimbal name from a stage
    name, as in ``gimbal_1.yaw``.
 
-**Mount (m)**
+**Mount, m**
    Position of the fixed mount as X, Y, and Z in metres. When the gimbal rides
    the airframe, the position is measured from the vehicle centre of mass.
    When it rides another gimbal, it is measured from that gimbal's moving
    head.
 
-**Direction (deg)**
+**Direction, deg**
    Resting orientation of the mount as roll, pitch, and yaw in degrees. Aim
    commands are offsets from this orientation; they do not replace it.
 
@@ -55,7 +55,7 @@ vehicle may contain more than one gimbal.
    The selected source is saved with the vehicle. A script can take or return
    control temporarily without changing the saved value.
 
-**Slew (deg/s)**
+**Slew, deg/s**
    Maximum roll, pitch, and yaw speed in degrees per simulated second. Each
    axis is limited separately. Zero removes the speed limit for that axis, so
    it moves as quickly as **Lag** permits. Negative values are rejected.
@@ -63,17 +63,17 @@ vehicle may contain more than one gimbal.
    These values describe the simulated servos. Autopilot gimbal-rate settings
    do not replace them.
 
-**Lag (s)**
+**Lag, s**
    First-order time constant applied while the head approaches its target.
    A larger value produces a slower, smoother response. Zero reaches the
    target within the current simulation step, subject to **Slew**. Negative
    values are rejected. PteroSim applies lag first and then the slew limit.
 
 **Stops**
-   Limits the head to the angles set in **Stops from (deg)** and **Stops to
-   (deg)**. Without stops, the head turns as far as it is aimed.
+   Limits the head to the angles set in **Stops from, deg** and **Stops to,
+   deg**. Without stops, the head turns as far as it is aimed.
 
-**Stops from (deg)** and **Stops to (deg)**
+**Stops from, deg** and **Stops to, deg**
    The lower and upper stop of each axis as roll, pitch, and yaw in degrees,
    measured from **Direction**. An aim past a stop holds the head at that stop,
    whether the aim comes from MAVLink or a script. An axis whose two stops are
@@ -119,7 +119,7 @@ gripper it works.
    Other components cannot ride a gripper, so renaming it does not update
    parent references.
 
-**Mount (m)**
+**Mount, m**
    Centre of the **Reach** sphere, as X, Y, and Z in metres. On the airframe it
    is measured from the vehicle centre of mass. When the gripper rides a
    gimbal or one of its stages, it is measured in that parent frame. A payload
@@ -131,12 +131,12 @@ gripper it works.
    mass to the payload's mass and moves it to the payload's centre of mass.
    Releasing the payload returns the point mass to zero mass.
 
-**Direction (deg)**
+**Direction, deg**
    Stored roll, pitch, and yaw values. They currently do not affect the
    gripper: **Reach** is a sphere, and a held payload keeps the pose it had
    relative to the gripper when taken.
 
-**Reach (m)**
+**Reach, m**
    Radius around **Mount** searched when the open gripper closes. PteroSim
    selects the nearest detached payload whose physics body overlaps this
    sphere. A gripper that closes empty stays closed and does not take a payload
@@ -194,13 +194,13 @@ first rows are the same for all four:
    gripper on the line's end and a Winch, Net gun, or Parachute binding refer to
    the line by this name. The panel shows the name but cannot change it.
 
-**Mount (m)**
+**Mount, m**
    Where the line is anchored, as X, Y, and Z in metres. On the airframe it is
    measured from the vehicle centre of mass; on a gimbal, in the frame of the
    selected gimbal stage. For a net gun this point is the muzzle, and for a
    parachute it is where the canopy is packed.
 
-**Direction (deg)**
+**Direction, deg**
    Appears for a net gun and a parachute only. Roll, pitch, and yaw in degrees
    that set the X axis along which the net is shot or the canopy is thrown.
 
@@ -446,11 +446,11 @@ Add one with **+ Add** |rarr| **Mass** in the aircraft tree. The new mass weighs
    The name shown in the aircraft tree and written to ``Payloads.xml``. No two
    payload masses can share it.
 
-**Where (m)**
+**Where, m**
    Position as X, Y, and Z in metres, measured from the centre of mass of the
    vehicle without payloads.
 
-**Mass (kg)**
+**Mass, kg**
    Mass in kilograms. It must be greater than zero.
 
 **Apply to FDM** adds the mass to the vehicle.
