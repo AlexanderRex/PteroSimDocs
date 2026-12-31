@@ -109,5 +109,5 @@ cannot be edited in this panel. The coordinate fields and **Apply Origin** are
 available only while the simulation is stopped.
 
 To place an aircraft at the new location, follow :doc:`First Steps
-<first_steps>`. The **Spawn** panel lists the aircraft available in your
+<first_steps>`. The **+ Add** menu lists the aircraft available in your
 installation.

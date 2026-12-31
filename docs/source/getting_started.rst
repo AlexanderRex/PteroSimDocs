@@ -20,30 +20,79 @@ System requirements
 * GPU: RTX 2070+ / RX 5700+
 * Storage: 10 GB SSD
 
-Software requirements
----------------------
+PteroSim needs an internet connection to start: it checks the license, the free
+one included.
 
-**Required:**
+Install PteroSim
+----------------
 
-* `Python 3.10 or higher <https://www.python.org/downloads/>`_
-* `pip 22.2 or higher <https://pip.pypa.io/en/stable/installation/>`_
+1. Download the archive for your system from the `latest release
+   <https://github.com/PteroLabsAI/PteroSim-UAV-Simulator/releases/latest>`_:
+   ``.7z`` for Windows, ``.tar.xz`` for Linux.
 
-**Optional (required for autopilot features):**
+2. Unpack it. Windows 11 opens a ``.7z`` by itself; on Windows 10 use
+   `7-Zip <https://www.7-zip.org/>`_. On Linux:
 
-* `PX4 <https://docs.px4.io/main/en/dev_setup/dev_env_linux_ubuntu>`_
-* `QGroundControl <https://qgroundcontrol.com/>`_
-* `ArduPilot <https://ardupilot.org/ardupilot>`_
-* `Mission Planner <https://ardupilot.org/planner/docs/mission-planner-installation.html>`_
+   .. code-block:: bash
 
-Setup
------
+      tar -xf PteroSim-v*-Linux.tar.xz
 
-1. Download PteroSim
+3. Start ``PteroSim.exe`` on Windows or ``./PteroSim.sh`` on Linux, and accept
+   the license agreement.
 
-**Windows:**
+You can now :doc:`fly by hand <first_steps>`. Nothing else has to be installed
+for that. To update, unpack the new release into a new folder.
 
-2. Launch ``PteroSim.exe``
+The rest of this documentation writes ``<release>`` for the folder you unpacked,
+the one that holds ``PteroSim.exe`` or ``PteroSim.sh``.
 
-**Linux:**
+Install the Python SDK
+----------------------
 
-2. Launch ``PteroSim.sh``
+The SDK comes with every release, in the version that release needs. It takes
+Python 3.10 or later. Install it from the release folder, in a virtual
+environment:
+
+.. code-block:: powershell
+
+   # Windows PowerShell
+   cd <release>
+   python -m venv pterosim-venv
+   .\pterosim-venv\Scripts\Activate.ps1
+   python -m pip install .\PteroSim\Plugins\PteroSimScripting\SDK\python
+
+.. code-block:: bash
+
+   # Linux
+   cd <release>
+   python3 -m venv pterosim-venv
+   source pterosim-venv/bin/activate
+   python -m pip install ./PteroSim/Plugins/PteroSimScripting/SDK/python
+
+After an update of PteroSim, install the SDK again from the new release folder.
+
+With PteroSim running, check the connection:
+
+.. code-block:: python
+
+   from pterosim import PteroSim
+
+   sim = PteroSim()  # localhost:10010
+   print([vehicle.name for vehicle in sim.list_aircraft_classes()])
+
+It prints the vehicles of your release. :doc:`python_api` lists every call, and
+`PteroSimScripts <https://github.com/PteroLabsAI/PteroSimScripts>`_ has complete
+examples.
+
+Autopilots and ground stations
+------------------------------
+
+ArduPilot is built into PteroSim for flying by hand. To run an autopilot of your
+own, install what you need of these:
+
+* `PX4 <https://docs.px4.io/main/en/dev_setup/dev_env_linux_ubuntu>`_, see
+  :doc:`sitl_simulation_px4`
+* `ArduPilot <https://ardupilot.org/dev/docs/building-setup-linux.html>`_, see
+  :doc:`sitl_simulation_ardupilot`
+* `QGroundControl <https://qgroundcontrol.com/>`_ or `Mission Planner
+  <https://ardupilot.org/planner/docs/mission-planner-installation.html>`_
