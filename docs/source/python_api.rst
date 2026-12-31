@@ -86,16 +86,16 @@ Simulation lifecycle
 
    Start simulation (physics running).
 
-   First waits until no aircraft is preparing its collision hulls (status().preparing_aircraft
-   is empty), then starts.
+   First waits until no aircraft is being prepared (status().preparing_aircraft is empty),
+   then starts.
 
-   :raises TimeoutError: aircraft still preparing their hulls after a minute; it names them, and
-       the simulation stays as it was.
+   :raises TimeoutError: aircraft still being prepared after a minute; it names them, and the
+       simulation stays as it was.
    :raises grpc.RpcError: FAILED_PRECONDITION. "started (Running), not started:
        <aircraft>: <reason>" when some aircraft could not be started, such as
        one with no ground under it; the rest run. "not started: <reason>" when
        none could, or when the simulation is not Idle; it stays as it was. "not
-       started: the hulls of '<aircraft>' are being made" when a mesh file changed
+       started: '<aircraft>' are still being prepared" when a mesh file changed
        on disk since the aircraft was last loaded (spawned or stopped) or saved,
        which Start alone then sees; call start() again.
 
@@ -117,8 +117,12 @@ Simulation lifecycle
 
    :raises grpc.RpcError: FAILED_PRECONDITION ("stopped (Idle), not reloaded:
        <aircraft>: <reason>") when an aircraft could not be reloaded.
-       The simulation is stopped regardless, and start() leaves that
-       aircraft unstarted until a later stop() reloads it or it is respawned.
+       The simulation is stopped regardless. On Cesium tiles, one with no ground
+       under its start waits for the tiles there, as its reason says, and start()
+       waits for it; once they are in it reloads if it stands on them, and
+       otherwise stays unloaded, the simulator logging why, until it is
+       respawned. start() leaves any other unstarted until a later stop()
+       reloads it or it is respawned.
 
 Simulation status
 ^^^^^^^^^^^^^^^^^
@@ -133,10 +137,13 @@ Simulation status
              - **time_scale** (float): Current time scale multiplier.
              - **physics_frequency_hz** (float): Physics update rate in Hz.
              - **aircraft_count** (int): Number of spawned aircraft.
-             - **preparing_aircraft** (list[str]): Names of the aircraft whose collision hulls are
-               still being made, as after the spawn of a new or edited vehicle; the simulator
-               refuses to start while any it would start are, and start() waits until none are
-               listed. One it would refuse anyway, with no ground under it say, is listed too.
+             - **preparing_aircraft** (list[str]): Names of the aircraft still being prepared:
+               their collision hulls being made, as after the spawn of a new or edited vehicle,
+               or, on Cesium tiles, the ground under where they started loading for the reload
+               stop() left waiting. The simulator refuses to start while any it would start
+               has its hulls being made, and while any reload waits for its ground; start()
+               waits until none are listed. One it would refuse anyway, with no ground under
+               it say, is listed too.
              - **level** (str): The open level's path, as levels() lists it.
    :rtype: SimStatus
 
@@ -160,15 +167,27 @@ Simulation settings
 
 .. py:method:: PteroSim.set_time_scale(scale)
 
-   Sets simulation time multiplier (e.g. 2.0 = 2x real time).
+   Sets simulation time multiplier (e.g. 2.0 = 2x real time). Any but 1.0 needs a Pro license.
 
-   :param scale: Time scale factor.
+   :param scale: Time scale factor, from 0.1 to 100.
+
+   :raises grpc.RpcError: PERMISSION_DENIED without a Pro license, where it
+       stays 1.0; INVALID_ARGUMENT out of range; FAILED_PRECONDITION
+       while the simulation is running.
 
 .. py:method:: PteroSim.set_physics_frequency(hz)
 
    Sets physics update rate in Hz. Only while the simulation is stopped.
 
    :param hz: Frequency in Hz.
+
+.. py:method:: PteroSim.set_seed(seed)
+
+   Sets the seed of every aircraft's sensor noise and of its parachute canopies' eddies. Only while the simulation is stopped.
+
+   With the same seed every Start draws the same noise and the same eddies.
+
+   :param seed: A 32-bit integer; 0 is the default. For different noise in every run, set a different seed before each Start.
 
 .. py:method:: PteroSim.set_mavlink_bind_address(address)
 
@@ -455,20 +474,21 @@ Aircraft management
 
    Use lat/lon/alt for geographic coordinates or x/y/z for Unreal Engine
    coordinates, one set in full and none of the other. Returns an Aircraft handle; all per-aircraft operations
-   (controls, sensors, navigation, racing) are methods on the handle.
+   (controls, sensors, racing) are methods on the handle.
    On a map with 3D tiles, the call waits until the ground under the point has loaded.
    The aircraft stands on the ground under the point, or with in_air starts with its CG at the point.
+   Its yaw, pitch and roll are in the local horizon at the point.
 
    :param aircraft_class: Aircraft type name (e.g. "F450", "x500").
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
    :param alt: Altitude in meters.
-   :param x: X coordinate in UE units.
-   :param y: Y coordinate in UE units.
-   :param z: Z coordinate in UE units.
-   :param yaw: Yaw rotation in degrees (default 0.0).
-   :param pitch: Pitch rotation in degrees (default 0.0).
-   :param roll: Roll rotation in degrees (default 0.0).
+   :param x: X coordinate in UE cm.
+   :param y: Y coordinate in UE cm.
+   :param z: Z coordinate in UE cm.
+   :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
+   :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
+   :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
    :param in_air: Start in the air at the point instead of on the ground under it (default False).
    :param airspeed_mps: With in_air, calibrated airspeed along the nose at the start, in the scene's
                         wind; 0 starts it still over the ground (default 0.0).
@@ -476,10 +496,11 @@ Aircraft management
    :returns: Handle to the spawned aircraft.
 
    :raises ValueError: a position that is not one full set, lat/lon/alt or x/y/z, alone.
-   :raises grpc.RpcError: FAILED_PRECONDITION ("Could not spawn <aircraft>: <reason>")
-       when the spawn is refused, e.g. the ground under the point did not load;
-       INVALID_ARGUMENT for an airspeed without in_air, or one that is not a finite 0 or more,
-       or a lat/lon/alt that is not finite or off the globe (lat -90 to 90, lon -180 to 180).
+   :raises grpc.RpcError: FAILED_PRECONDITION when the world lacks a GeoReferencingSystem or
+       ("Could not spawn <aircraft>: <reason>") when the spawn is refused, e.g. the ground
+       under the point did not load; INVALID_ARGUMENT for an airspeed without in_air, or
+       one that is not a finite 0 or more, or a lat/lon/alt that is not finite or off the
+       globe (lat -90 to 90, lon -180 to 180).
 
 .. py:method:: PteroSim.get_aircraft(instance_id)
 
@@ -509,6 +530,11 @@ Aircraft management
              - **mavlink_port** (int): Deprecated, use link_port. The link port of a PX4 aircraft, 0 for any other.
              - **flight_stack** (str): "PX4", "ArduPilot", "BetaFlight", "Manual"; "" when no stack drives it.
              - **link_port** (int): Port the flight stack connects to; 0 when no stack drives it or under Manual.
+             - **x**, **y**, **z** (float): Position in UE cm.
+             - **lat**, **lon** (float): Position in degrees (WGS84).
+             - **alt** (float): Altitude in meters (WGS84).
+             - **yaw**, **pitch**, **roll** (float): Degrees in the local horizon at the aircraft, as set_pose()
+               takes them; yaw from East, in [0, 360).
              - **rpm** (list[float]): Each engine's propeller or rotor RPM, in Propulsion.xml order.
              - **surfaces** (dict[str, float]): Each surface's position, keyed by the property its flight
                control system writes it to (the outputs of its actuator, kinematic and aerosurface_scale
@@ -558,31 +584,33 @@ Aircraft management
 
    As spawn() places it: on the ground under the point, or with in_air with its CG at the
    point. Use lat/lon/alt or x/y/z, one set in full and none of the other. On a map with 3D
-   tiles, the call waits until the ground under the point has loaded.
+   tiles, the call waits until the ground under the point has loaded. Its yaw, pitch and roll are in the
+   local horizon at the point.
 
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
    :param alt: Altitude in meters.
-   :param x: X coordinate in UE units.
-   :param y: Y coordinate in UE units.
-   :param z: Z coordinate in UE units.
-   :param yaw: Yaw rotation in degrees (default 0.0).
-   :param pitch: Pitch rotation in degrees (default 0.0).
-   :param roll: Roll rotation in degrees (default 0.0).
+   :param x: X coordinate in UE cm.
+   :param y: Y coordinate in UE cm.
+   :param z: Z coordinate in UE cm.
+   :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
+   :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
+   :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
    :param in_air: Start in the air at the point instead of on the ground under it (default False).
    :param airspeed_mps: With in_air, calibrated airspeed along the nose at the start (default 0.0).
    :param timeout: Seconds to wait for the answer; None waits as long as the ground under the
                    point takes to load (default None). A pose out of time is still made once the
                    ground has loaded, if the simulation is stopped then.
 
-   :returns: Where it stands, (x, y, z) in UE units.
+   :returns: Where it stands, (x, y, z) in UE cm.
 
    :raises ValueError: a timeout not over 0, or a position that is not one full set alone.
-   :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, or ("Could
-       not set the pose: <reason>") when the ground under the point did not load; NOT_FOUND
-       when the aircraft is gone; INVALID_ARGUMENT for an airspeed without in_air, or one
-       that is not a finite 0 or more, or a lat/lon/alt that is not finite or off the globe
-       (lat -90 to 90, lon -180 to 180); DEADLINE_EXCEEDED when the timeout runs out.
+   :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, when the
+       world lacks a GeoReferencingSystem, or ("Could not set the pose: <reason>") when
+       the ground under the point did not load; NOT_FOUND when the aircraft is gone;
+       INVALID_ARGUMENT for an airspeed without in_air, or one that is not a finite 0 or
+       more, or a lat/lon/alt that is not finite or off the globe (lat -90 to 90, lon
+       -180 to 180); DEADLINE_EXCEEDED when the timeout runs out.
 
 .. py:method:: Aircraft.set_flight_stack(stack)
 
@@ -593,7 +621,8 @@ Aircraft management
    not written to its files, so a respawn comes back on the stack its Controls.xml names.
 
    :param stack: "PX4", "ArduPilot" or "BetaFlight"; "Manual" to fly it by hand, which its Controls.xml
-                 must allow with pilot="multicopter" or pilot="direct"; "" leaves the aircraft driven by nobody.
+                 must allow with pilot="arducopter", "arduplane" or "arducopter-heli"; "" leaves the aircraft
+                 driven by nobody.
 
    :returns: The stack now fitted.
 
@@ -611,6 +640,49 @@ Aircraft management
    :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a width below 0 or a colour
        channel outside 0 to 1.
 
+.. py:method:: Aircraft.geofence_display()
+
+   How this aircraft's geofence is drawn, the outliner's Show geofence.
+
+   The zones are the aircraft's PX4's or ArduPilot's own, drawn as walls while it is connected. A ground station sets them.
+
+   :returns:
+
+             - **shown** (bool): Whether the walls are drawn.
+             - **keep_out_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it out.
+             - **keep_in_color** (tuple[float, float, float]): Linear (r, g, b) of the walls that keep it in.
+             - **width_px** (int): Width of the walls' lines in pixels, the same at any distance.
+   :rtype: GeofenceDisplay
+
+   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone.
+
+.. py:method:: Aircraft.set_geofence_display(shown=None, keep_out_color=None, keep_in_color=None, width_px=None)
+
+   Show or hide the walls of this aircraft's geofence and set their look, as the outliner's Show geofence does.
+
+   Like the outliner's switch, it belongs to this aircraft for this session and is not written to its files.
+
+   :param shown: Draw the walls. None keeps the current choice.
+   :param keep_out_color: Linear (r, g, b), each from 0 to 1, of the walls that keep it out. None keeps the current one.
+   :param keep_in_color: The same, of the walls that keep it in. None keeps the current one.
+   :param width_px: Width of the walls' lines in pixels, 1 or more, the same at any distance. None keeps the current one.
+
+   :raises grpc.RpcError: NOT_FOUND when the aircraft is gone; INVALID_ARGUMENT for a colour channel outside 0 to 1 or
+       a width below 1.
+
+.. py:method:: Aircraft.play_effect(asset)
+
+   Play a Niagara system once in the world where this aircraft stands now.
+
+   The system stays where it started and plays on whatever then happens to the aircraft, a crash or its
+   removal included. It ages by the simulation's clock, so it stands while the simulation is held. It goes
+   once it ends, or when the simulation stops. Step mode is refused while one plays.
+
+   :param asset: The system's package path, e.g. "/Jane_Effects/Effects/NS_Burst" from a pak under Mods.
+
+   :raises grpc.RpcError: INVALID_ARGUMENT for an empty asset; NOT_FOUND when the aircraft is gone;
+       FAILED_PRECONDITION while the simulation is stopped or in step mode, or for an asset no package holds.
+
 Props
 ^^^^^
 
@@ -622,18 +694,18 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
 
    Only while the simulation is stopped. Use lat/lon/alt for geographic coordinates or
    x/y/z for Unreal Engine coordinates, one set in full and none of the other. On a map with 3D tiles, the call waits until the
-   ground under the point has loaded.
+   ground under the point has loaded. Its yaw, pitch and roll are in the local horizon at the point.
 
    :param mesh_path: Absolute path of the .glb on the simulator's machine.
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
    :param alt: Altitude in meters.
-   :param x: X coordinate in UE units.
-   :param y: Y coordinate in UE units.
-   :param z: Z coordinate in UE units.
-   :param yaw: Yaw rotation in degrees (default 0.0).
-   :param pitch: Pitch rotation in degrees (default 0.0).
-   :param roll: Roll rotation in degrees (default 0.0).
+   :param x: X coordinate in UE cm.
+   :param y: Y coordinate in UE cm.
+   :param z: Z coordinate in UE cm.
+   :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
+   :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
+   :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
    :param mode: "falls" (collision and physics: in a run it falls, and a gripper may grab it),
                 "stands" (collision only: it stays where it was put, ground for aircraft and for
                 props that fall) or "shown" (neither: only shown) (default "falls").
@@ -663,11 +735,11 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
        density that is not finite and over 0, a mass or a density for a prop that does not
        fall, a density with a mass, a friction or a restitution for a prop only shown, or a
        lat/lon/alt that is not finite or off the globe (lat -90 to 90, lon -180 to 180);
-       FAILED_PRECONDITION while
-       the simulation runs or is paused, or ("Could not spawn <path>: <reason>") when the
-       file is no .glb, the ground under the point did not load, or the scale or the density
-       leaves a mass from its volume under the gram Chaos holds; DEADLINE_EXCEEDED when the
-       timeout runs out.
+       FAILED_PRECONDITION while the simulation runs or is paused, when the world lacks a
+       GeoReferencingSystem, or ("Could not spawn <path>: <reason>") when the file is no
+       .glb, the ground under the point did not load, or the scale or the density leaves a
+       mass from its volume under the gram Chaos holds; DEADLINE_EXCEEDED when the timeout
+       runs out.
 
 .. py:property:: Prop.prop_id
 
@@ -680,28 +752,30 @@ A prop is a .glb from the simulator's machine placed in the scene. Props are spa
    Put this prop at a new pose, stood on the ground under the point. Only while the simulation is stopped.
 
    Use lat/lon/alt or x/y/z, one set in full and none of the other. On a map with 3D tiles,
-   the call waits until the ground under the point has loaded.
+   the call waits until the ground under the point has loaded. Its yaw, pitch and roll are in the local
+   horizon at the point.
 
    :param lat: Latitude in degrees.
    :param lon: Longitude in degrees.
    :param alt: Altitude in meters.
-   :param x: X coordinate in UE units.
-   :param y: Y coordinate in UE units.
-   :param z: Z coordinate in UE units.
-   :param yaw: Yaw rotation in degrees (default 0.0).
-   :param pitch: Pitch rotation in degrees (default 0.0).
-   :param roll: Roll rotation in degrees (default 0.0).
+   :param x: X coordinate in UE cm.
+   :param y: Y coordinate in UE cm.
+   :param z: Z coordinate in UE cm.
+   :param yaw: Yaw from East in the local horizon at the point, in degrees (default 0.0).
+   :param pitch: Pitch in the local horizon at the point, in degrees (default 0.0).
+   :param roll: Roll in the local horizon at the point, in degrees (default 0.0).
    :param timeout: Seconds to wait for the answer; None waits as long as the ground under the
                    point takes to load (default None). A pose out of time is still made once the
                    ground has loaded, if the simulation is stopped then.
 
-   :returns: Where it stands, (x, y, z) in UE units.
+   :returns: Where it stands, (x, y, z) in UE cm.
 
    :raises ValueError: a timeout not over 0, or a position that is not one full set alone.
-   :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, or ("Could
-       not set the pose: <reason>") when the ground under the point did not load; NOT_FOUND
-       when the prop is gone; INVALID_ARGUMENT for a lat/lon/alt that is not finite or off the
-       globe (lat -90 to 90, lon -180 to 180); DEADLINE_EXCEEDED when the timeout runs out.
+   :raises grpc.RpcError: FAILED_PRECONDITION while the simulation runs or is paused, when the
+       world lacks a GeoReferencingSystem, or ("Could not set the pose: <reason>") when
+       the ground under the point did not load; NOT_FOUND when the prop is gone;
+       INVALID_ARGUMENT for a lat/lon/alt that is not finite or off the globe (lat -90 to
+       90, lon -180 to 180); DEADLINE_EXCEEDED when the timeout runs out.
 
 .. py:method:: Prop.remove()
 
@@ -816,6 +890,38 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        simulation is not started, no sample has been taken yet, the
        sensor is disabled, or the empty name is ambiguous.
 
+.. py:method:: Aircraft.rangefinder(sensor_name="")
+
+   Get rangefinder reading for this aircraft. Requires the simulation started.
+
+   The beam looks along the sensor's forward axis; a pitch of -90 turns it straight down::
+
+       drone.add_sensor("rangefinder", "down")
+       drone.set_sensor_pose("down", (0, 0, 0), (0, -90, 0))
+       sim.start()
+       ...  # take off: on its legs the ground may be closer than min_range_m
+       reading = drone.rangefinder("down")
+       if reading.echo:
+           print(f"{reading.distance_m:.2f} m to the ground")
+
+   :param sensor_name: Sensor name from list_sensors(); empty selects the
+                       single rangefinder aboard (error if there are several).
+
+   :returns:
+
+             - **distance_m** (float): Distance along the beam in meters. With no echo, 0 when
+               something stands closer than min_range_m, and ``math.inf`` when nothing up to
+               max_range_m sends the beam back.
+             - **echo** (bool): Whether the beam came back from something between min_range_m and
+               max_range_m.
+             - **timestamp_simulation_s** (float): Simulation timestamp in seconds.
+   :rtype: RangefinderReading
+
+   :raises grpc.RpcError: NOT_FOUND if no such sensor, INVALID_ARGUMENT if the
+       named sensor is of a different type, FAILED_PRECONDITION if the
+       simulation is not started, no sample has been taken yet, the
+       sensor is disabled, or the empty name is ambiguous.
+
 .. py:method:: Aircraft.camera(sensor_name="Camera", *, timeout=10)
 
    Capture a camera frame from this aircraft (on-demand, blocks until GPU readback completes).
@@ -831,12 +937,14 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
              - **width** (int): Frame width in pixels.
              - **height** (int): Frame height in pixels.
              - **timestamp** (float): The simulation time of the state the image shows — the same clock
-               as ``imu()``/``gps()`` ``timestamp_simulation_s``, so a frame can be matched to a pose.
+               as ``imu()``/``gps()`` ``timestamp_simulation_s``, so a frame can be matched to a pose; after a
+               crash only the frames go on, showing the wreck. A crashed env in step mode stands still until
+               its reset, or in a group falls on until it stands, its frames with it.
              - **sequence_number** (int): Monotonically increasing frame counter.
    :rtype: CameraFrame
 
-   :raises grpc.RpcError: FAILED_PRECONDITION, naming why, when the camera is disabled or its aircraft has
-       crashed; stop() and start() bring a crashed aircraft's camera back.
+   :raises grpc.RpcError: FAILED_PRECONDITION, naming why, when the camera is disabled, or its
+       ``shutter_s`` cannot blur: in step mode, or with motion blur off.
 
 .. py:method:: Aircraft.list_sensors()
 
@@ -844,16 +952,17 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
    Read-only — allowed at any time, before or after start().
 
-   :returns: List of SensorInfo (name, type, enabled, update_hz, position, orientation,
-             fields -- the type's own attributes as text, keyed as set_sensor_param() takes them --
-             and parent, the gimbal it rides).
+   :returns: List of SensorInfo (name, type, enabled, update_hz, position in meters and
+             orientation in degrees as set_sensor_pose() takes them, fields -- the type's
+             own attributes as text, keyed as set_sensor_param() takes them -- parent, the
+             gimbal it rides, and inherit, what it takes from it).
 
 .. py:method:: Aircraft.add_sensor(sensor_type, name="")
 
-   Add a sensor to this aircraft. Only before start() (config window).
+   Add a sensor to this aircraft. Only before start() (config window), and not on a crashed aircraft until stop().
 
    :param sensor_type: One of "imu", "gps", "barometer", "airspeed",
-                       "temperature", "camera".
+                       "temperature", "camera", "depthcamera", "rangefinder".
    :param name: Desired name; empty uses the class default. A name already taken
                 on the aircraft is auto-suffixed (IMU -> IMU1).
 
@@ -864,12 +973,13 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
 
    :returns: The final unique name assigned to the new sensor.
 
-   :raises grpc.RpcError: FAILED_PRECONDITION if the sim has already started,
-       INVALID_ARGUMENT for an unknown sensor_type.
+   :raises grpc.RpcError: FAILED_PRECONDITION if the sim has already started, or if the aircraft
+       crashed and the sim has not been stopped since, INVALID_ARGUMENT for an unknown
+       sensor_type.
 
 .. py:method:: Aircraft.remove_sensor(name)
 
-   Remove a sensor by name. Only before start() (config window).
+   Remove a sensor by name. Only before start() (config window), and not on a crashed aircraft until stop().
 
    :param name: Sensor name (see list_sensors()).
 
@@ -879,7 +989,8 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
    the change.
 
    :raises grpc.RpcError: NOT_FOUND if no sensor has that name,
-       FAILED_PRECONDITION if the sim has already started.
+       FAILED_PRECONDITION if the sim has already started, or if the aircraft
+       crashed and the sim has not been stopped since.
 
 .. py:method:: Aircraft.set_sensor_pose(name, position, orientation=(0.0, 0.0, 0.0))
 
@@ -901,13 +1012,14 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        FAILED_PRECONDITION if the sim has already started, or if the aircraft
        crashed and the sim has not been stopped since.
 
-.. py:method:: Aircraft.set_sensor_param(name, *, enabled=None, update_hz=None, noise=None, logging=None, parent=None, **fields)
+.. py:method:: Aircraft.set_sensor_param(name, *, enabled=None, update_hz=None, noise=None, parent=None, inherit=None, **fields)
 
    Update sensor parameters. Only the given (non-None) fields are applied.
 
-   Before start() (config window), any of them. In flight, only the attributes the
-   sensor takes there: a camera's or depth camera's ``field_of_view``, a zoom. The
-   frames rendered from then on carry the new focal length (RawFrame.fx)::
+   Before start() (config window), any of them. In flight, and once crashed until
+   stop(), only the attributes the sensor takes there: a camera's or depth camera's
+   ``field_of_view``, a zoom. The frames rendered from then on carry the new focal
+   length (RawFrame.fx)::
 
        sim.start()
        drone.set_sensor_param("camera", field_of_view=20)   # zoom in
@@ -916,9 +1028,9 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
    Sensors.xml is authored in the build panel or by hand and never written here,
    so the next spawn of the vehicle starts from the file again. Stop/Start keeps
    the change, a zoom made in flight too. One exception, as for set_sensor_pose():
-   the build panel saves every listed sensor's parent from the component, so a
-   parent set here on a sensor the file names is written with the next edit made
-   in the panel.
+   the build panel saves every listed sensor's parent and inherit from the
+   component, so either set here on a sensor the file names is written with the
+   next edit made in the panel.
 
    Any further keyword is one of the sensor type's own attributes, named as
    Sensors.xml names them -- the keys list_sensors() reports in ``fields``.
@@ -938,15 +1050,26 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        drone.set_sensor_param(depth, parent="gimbal_1")   # a name from list_gimbals()
        sim.start()
 
+   It takes only part of the motion of what it rides with ``inherit``, holding the
+   rest as it stood at start(), or at the start a step-mode reset began the episode at:
+   a chase camera that keeps the horizon and turns with
+   the heading, or a tripod that stays where the aircraft started::
+
+       drone.set_sensor_param("camera", inherit="position yaw")
+       drone.set_sensor_param(depth, inherit="none")
+
    :param name: Sensor name.
    :param enabled: Enable/disable the sensor.
    :param update_hz: Update rate in Hz, above 0 and at most 1000, the fastest physics
                      rate. Above the physics rate the sensor reports at most once a physics step,
                      and the start says which sensors do, on screen and in the log.
    :param noise: Enable/disable sensor noise.
-   :param logging: Enable/disable per-sensor logging.
    :param parent: The gimbal whose head a render sensor rides, by its name in
                   list_gimbals(); ``""`` puts it back on the airframe. Only before start().
+   :param inherit: What a camera or depth camera takes from what it rides, words from
+                   position, roll, pitch and yaw, or ``"none"`` alone; the rest is held as it
+                   stood at start(), or at the start a step-mode reset began the episode at, until
+                   stop(). Only before start().
    :param \*\*fields: The type's own attributes; bools, numbers and strings. None
                       skips the field, like the explicit keywords.
 
@@ -960,8 +1083,11 @@ Readings are the noisy sensor outputs. Reads require the simulation started; rec
        with the values together, update_hz among them (a camera's size or FOV
        out of range, its shutter_s longer than a frame at update_hz, or with
        stream on its host, port or bitrate), or parent is not "" and
-       names no gimbal the aircraft carries, by its exact name, or the sensor
-       is not a camera or depth camera.
+       names no gimbal the aircraft carries, by its exact name, or names one
+       add_payload() hung while the sensor is one of Sensors.xml, or the sensor
+       is not a camera or depth camera, or inherit has a word that is not one of
+       those, is empty, or holds any motion back on a sensor that is not a camera
+       or depth camera.
 
 Raw sensor streams
 ^^^^^^^^^^^^^^^^^^
@@ -1016,20 +1142,7 @@ Actuator control
              component_index, input_min, input_max, name.
    :rtype: Actuator mapping and channel count. ActuatorConfiguration fields
 
-.. py:method:: Aircraft.set_attitude(roll_rad=0.0, pitch_rad=0.0, yaw_rate_rad_sec=0.0, throttle=0.0, enabled=True)
-
-   Send an attitude command to the attitude controller running in C++ at physics rate, on the vehicle's own mixer.
-
-   When enabled, this controller overrides motor throttles from set_controls().
-
-   :param roll_rad: Desired roll angle in radians.
-   :param pitch_rad: Desired pitch angle in radians.
-   :param yaw_rate_rad_sec: Desired yaw rate in radians per second.
-   :param throttle: Base thrust in range [0, 1].
-   :param enabled: Enable or disable the attitude controller.
-
-   :raises grpc.RpcError: FAILED_PRECONDITION, with the reason, when enabled on a vehicle with no attitude controller yet
-       that is not running (before start(), or once it crashed) or whose model has no multicopter mixer.
+A vehicle the bundled ArduPilot flies under Manual takes its flight commands (arm, takeoff, land, a position to fly to) over MAVLink, as a real one does: from pymavlink or MAVSDK listening on UDP 14550, where its system id is its ``instance_id`` + 1.
 
 Flight model
 ^^^^^^^^^^^^
@@ -1053,7 +1166,8 @@ Flight model
 
    :raises ValueError: No path given.
    :raises grpc.RpcError: NOT_FOUND for an unknown aircraft, or naming a path that is malformed, missing
-       from the model or a folder of properties such as "fcs"; FAILED_PRECONDITION before start().
+       from the model or a folder of properties such as "fcs"; FAILED_PRECONDITION before start();
+       PERMISSION_DENIED for a vehicle whose files ship sealed.
 
 Gimbal
 ^^^^^^
@@ -1148,41 +1262,96 @@ A camera mount has one aimer: the autopilot's Gimbal channels, or this API. ``se
    :raises grpc.RpcError: NOT_FOUND if no mount has that name or the aircraft carries
        none, FAILED_PRECONDITION if the name is empty and it carries several.
 
-Navigation
-^^^^^^^^^^
+.. py:method:: Aircraft.set_gimbal_travel(gimbal_name="", *, min_deg=None, max_deg=None)
 
-.. py:method:: Aircraft.go_to(x, y, z, yaw=0.0, *, acceptance_radius_cm=0.0)
+   Set the stops a mount turns between, (roll, pitch, yaw) degrees from its fitted pose, or clear them with neither.
 
-   Fly to a UE world position (cm) via pilot sticks and hold the given yaw.
+   As ArduPilot's MNT1_*_MIN/MAX: an aim past a stop, the autopilot's or set_gimbal()'s, is held at it. The stops hold
+   the fitted pose, where the head rests, and both at 0 lock an axis: ``min_deg=(0, -90, -45), max_deg=(0, 0, 45)``
+   locks the roll. Any time; not written to the vehicle's files, but the build panel shows them and its next edit saves
+   them. Returns the mount. ValueError for one stop alone or not three angles; INVALID_ARGUMENT for one not finite or leaving out 0.
 
-   :param x: Target X position in UE cm.
-   :param y: Target Y position in UE cm.
-   :param z: Target Z position in UE cm.
-   :param yaw: Desired yaw in degrees (default 0.0).
-   :param acceptance_radius_cm: Arrival radius in cm (0 = controller default).
+Gripper
+^^^^^^^
 
-   :raises grpc.RpcError: FAILED_PRECONDITION, with the reason, when the vehicle is not running (before start(), or once
-       it crashed), or when its model has no multicopter mixer.
+.. py:method:: Aircraft.list_grippers()
 
-.. py:method:: Aircraft.land(yaw_deg=0.0, *, acceptance_radius_cm=0.0)
+   List payload grippers on this aircraft, sorted by name (Idle or Running).
 
-   Descend at current XY using live AGL, then cut motors near ground.
+.. py:method:: Aircraft.gripper(gripper_name="")
 
-   :param yaw_deg: Desired yaw during descent in degrees (default 0.0).
-   :param acceptance_radius_cm: XY hold radius in cm (0 = controller default
-                                10 cm; must be 0 or >= 1).
+   Read one gripper's state; empty name addresses the aircraft's only gripper.
 
-   .. note::
+.. py:method:: Aircraft.set_gripper(closed, gripper_name="")
 
-      Returns immediately; landing completes asynchronously.
-      No completion notification is provided.
+   Close or open a gripper (Idle locks at start(); Running acts immediately) and return its state.
 
-   :raises grpc.RpcError: FAILED_PRECONDITION, with the reason, when the vehicle is not running (before start(), or once
-       it crashed), or when its model has no multicopter mixer.
+Rope, winch, net gun and parachute
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-.. py:method:: Aircraft.cancel_go_to()
+.. py:method:: Aircraft.list_ropes()
 
-   Stop GoTo navigation and zero pilot sticks.
+   List <rope> and <winch> lines on this aircraft, sorted by name (Idle or Running).
+
+.. py:method:: Aircraft.rope(rope_name="")
+
+   Read one rope or winch's state; empty name addresses the aircraft's only line.
+
+.. py:method:: Aircraft.set_winch(winch_name="", *, rate=None, target_length_m=None)
+
+   Drive a winch by normalized rate [-1, +1] or target_length_m [0, max_length_m]; the drum stops at 0.05 m (Running only).
+
+   Refused while an autopilot channel drives this winch, or once its line has broken (Stop resets it).
+
+.. py:method:: Aircraft.fire_net(net_gun_name="")
+
+   Shoot a <net_gun>'s net at the next physics step; empty name addresses the aircraft's only net gun (Running only).
+
+   Refused once the gun has fired: Stop reloads it. A net gun riding a gimbal (``parent=`` its name) shoots where
+   that gimbal points it when it fires, so aim it with set_gimbal().
+
+.. py:method:: Aircraft.deploy_parachute(parachute_name="")
+
+   Deploy a <parachute> at the next physics step; empty name addresses the aircraft's only parachute (Running only).
+
+   Its canopy is thrown along the parachute's X on its line and opens once the line is stretched. Refused once it has
+   deployed: Stop packs it again.
+
+.. py:method:: Aircraft.rope_params(rope_name="")
+
+   Read a <rope>, <winch>, <net_gun> or <parachute>'s numbers as Payloads.xml names them; empty name addresses the only one (any time).
+
+.. py:method:: Aircraft.set_rope_params(rope_name="", **numbers)
+
+   Set some of a <rope>, <winch>, <net_gun> or <parachute>'s numbers by their Payloads.xml names, in the file's units; the rest stay.
+
+   ``set_rope_params("hoist", max_length_m=12.0)`` gives a winch a longer drum, ``set_rope_params("net", speed_m_s=30.0)``
+   a net gun a faster shot; rope_params() lists every name a line takes. Before start() only (the rope world takes
+   the line at start); refused for a name the line does not take or numbers the file reader would refuse.
+   Session-only: the vehicle's files are never written, and a build panel number edit or an undo puts the file's
+   numbers back. Returns the numbers after.
+
+.. py:method:: Aircraft.add_payload(kind, name, **attributes)
+
+   Hang one Payloads.xml line and its part on this aircraft: kind is the line's tag, attributes the file's, in its units.
+
+   kind is "gripper", "rope", "winch", "net_gun", "parachute", "mass" or "gimbal", and a line takes the attributes and
+   needs the numbers the file does: a gripper its radius, a mass its kg, and rope_params() of a rope line already hung
+   lists that kind's. A tuple is written "x y z", a bool true or false. A camera for a gimbal hung here is one of
+   add_sensor()'s: a sensor of the vehicle's file is refused on it. A gripper with ``parent=`` a rope or winch hangs on
+   its tip::
+
+       aircraft.add_payload("winch", "hoist", xyz=(0, 0, -0.1), length_m=2, max_length_m=20, diameter_m=0.002,
+                            linear_density_kg_m=0.0018, modulus_gpa=26.5, damping_s=0.005, break_force_n=4100,
+                            max_speed_m_s=1, max_tension_n=50)
+       aircraft.add_payload("gripper", "hook", parent="hoist", radius=0.3)
+
+   Before start() only. Session-only, like add_sensor(): no save writes the line to the vehicle's files, so the next spawn
+   reads them as they were. Stop/Start keeps it; the build panel's Apply, renaming the aircraft or an undo to before it
+   takes it off.
+
+   :raises grpc.RpcError: FAILED_PRECONDITION if the sim has already started, INVALID_ARGUMENT, saying why, for a line the
+       file reader would refuse (an attribute the tag does not take, a missing number, a parent no part is named).
 
 Racing
 ^^^^^^
@@ -1780,6 +1949,20 @@ Values returned by the methods above. You do not construct these.
       :type: float
       :value: 0.0
 
+.. py:class:: RangefinderReading
+
+   Laser rangefinder sample.
+
+   .. py:attribute:: distance_m
+      :type: float
+
+   .. py:attribute:: echo
+      :type: bool
+
+   .. py:attribute:: timestamp_simulation_s
+      :type: float
+      :value: 0.0
+
 .. py:class:: SensorInfo
 
    One sensor's identity and pose (from list_sensors()).
@@ -1808,6 +1991,10 @@ Values returned by the methods above. You do not construct these.
    .. py:attribute:: parent
       :type: str
       :value: ''
+
+   .. py:attribute:: inherit
+      :type: str
+      :value: 'position roll pitch yaw'
 
 .. py:class:: CameraFrame
 
@@ -2003,7 +2190,8 @@ Values returned by the methods above. You do not construct these.
 
    The angle triples are (roll, pitch, yaw) in degrees from where the mount is fitted.
    They are three joint angles -- the post yaws, the fork on it rolls, the camera in the
-   fork pitches -- not an euler rotation of the head.
+   fork pitches -- not an euler rotation of the head. ``travel_min_deg`` and ``travel_max_deg``
+   are its stops, from its <gimbal> line or set_gimbal_travel(); None for a mount without.
 
    .. py:attribute:: name
       :type: str
@@ -2028,3 +2216,103 @@ Values returned by the methods above. You do not construct these.
 
    .. py:attribute:: settled
       :type: bool
+
+   .. py:attribute:: travel_min_deg
+      :type: tuple[float, float, float] | None
+
+   .. py:attribute:: travel_max_deg
+      :type: tuple[float, float, float] | None
+
+.. py:class:: GripperInfo
+
+   A payload gripper, from list_grippers(), gripper(), and set_gripper().
+
+   .. py:attribute:: name
+      :type: str
+
+   .. py:attribute:: parent
+      :type: str
+
+   .. py:attribute:: radius_m
+      :type: float
+
+   .. py:attribute:: default_closed
+      :type: bool
+
+   .. py:attribute:: closed
+      :type: bool
+
+   .. py:attribute:: holding
+      :type: bool
+
+   .. py:attribute:: held_mass_kg
+      :type: float
+
+   .. py:attribute:: held_name
+      :type: str
+
+.. py:class:: GeofenceDisplay
+
+   How an aircraft's geofence is drawn, from geofence_display(). Colors are linear (r, g, b), each from 0 to 1.
+
+   .. py:attribute:: shown
+      :type: bool
+
+   .. py:attribute:: keep_out_color
+      :type: tuple[float, float, float]
+
+   .. py:attribute:: keep_in_color
+      :type: tuple[float, float, float]
+
+   .. py:attribute:: width_px
+      :type: int
+
+.. py:class:: RopeInfo
+
+   A <rope> or <winch> line, from list_ropes(), rope(), and set_winch().
+
+   .. py:attribute:: name
+      :type: str
+
+   .. py:attribute:: parent
+      :type: str
+
+   .. py:attribute:: is_winch
+      :type: bool
+
+   .. py:attribute:: length_m
+      :type: float
+
+   .. py:attribute:: max_length_m
+      :type: float
+
+   .. py:attribute:: tension_n
+      :type: float
+
+   .. py:attribute:: speed_mps
+      :type: float
+
+   .. py:attribute:: max_speed_mps
+      :type: float
+
+   .. py:attribute:: max_tension_n
+      :type: float
+
+   .. py:attribute:: slipping
+      :type: bool
+
+   .. py:attribute:: broken
+      :type: bool
+
+.. py:class:: RopeParams
+
+   A line's numbers, from rope_params() and set_rope_params(): kind is its tag, numbers its Payloads.xml attributes.
+
+   .. py:attribute:: name
+      :type: str
+
+   .. py:attribute:: kind
+      :type: str
+
+   .. py:attribute:: numbers
+      :type: dict[str, float]
