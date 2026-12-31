@@ -23,7 +23,7 @@ again to use it for another part: four propellers can share one mesh. A
 different file with a name that is already in use is refused; rename it first.
 
 A finished edit is saved to ``Visual.xml`` at once and the vehicle in the scene
-follows it. **Ctrl+Z** takes the last edit back.
+follows it. **Ctrl+Z** takes the last edit back, until **Apply to FDM**.
 
 Parts are listed by kind. Open a part to edit it and to place it in the scene
 with the gizmo. The cross takes the part off the vehicle and leaves its
@@ -38,7 +38,8 @@ Kinds
 
 **Propeller**
    Spun by a motor. Its hub stands at that motor's **Location (m)** under
-   :doc:`propulsion`, and it turns at the motor's speed.
+   :doc:`propulsion`, and it turns at the motor's speed. The simulation does not
+   start while a motor that turns a propeller or a rotor has no such part.
 
 **Surface**
    Hinged, and turned by a position the flight model reports: an elevator, an
@@ -53,9 +54,8 @@ Fields
 
 **Position**
    Metres, X forward, Y right, Z up. For a fixture it is measured from the
-   vehicle's centre of mass, for a propeller from its motor, and for a surface
-   or a nacelle from its own hinge. A part that rides another part is measured
-   from that part.
+   vehicle's centre of mass or from the part it rides, for a propeller from its
+   motor, and for a surface or a nacelle from its own hinge.
 
 **Rotation**
    Roll, pitch and yaw in degrees. It turns the mesh where it stands, for
@@ -72,7 +72,8 @@ Fields
    first motor, so choose the right one for each of the others.
 
 **Hinge**
-   The point a surface or a nacelle turns about.
+   The point a surface or a nacelle turns about, measured from the vehicle's
+   centre of mass or from the part it rides.
 
 **Gizmo holds**
    Selects what the gizmo moves: the mesh, or the hinge. On the hinge, the X
@@ -82,9 +83,11 @@ Fields
    The largest deflection drawn either way, in degrees. ``0`` sets no limit.
 
 **Reports**
-   The position that turns a surface: ``elevator``, ``left-aileron``,
-   ``right-aileron``, ``rudder``, ``flap``, ``speedbrake``, ``spoilers``, or any
-   property of the flight model, read in degrees.
+   The position that turns a surface. A new surface has none and stands still.
+   The list offers ``elevator``, ``left-aileron``, ``right-aileron``, ``rudder``,
+   ``flap``, ``speedbrake``, and ``spoilers``. For another property of the flight
+   model, read in degrees, write its path as the ``source`` of the surface in
+   ``Visual.xml``.
 
 **Name**
    What other parts call this part in **Rides**. Renaming it updates them.
