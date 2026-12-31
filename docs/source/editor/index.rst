@@ -27,9 +27,10 @@ The **Metrics**, **Mass Balance**, **Gear**, **Propulsion**, **Tanks**,
 **External Forces**, and **Buoyancy** sections use the JSBSim structural frame:
 metres, with X aft, Y right, and Z up.
 
-``Visual.xml`` and ``Sensors.xml`` use a separate vehicle frame: metres, with X
-forward, Y right, and Z up. Orientations in these files are roll, pitch, and yaw
-in degrees. A component attached to a gimbal or nacelle uses its parent's frame.
+``Visual.xml``, ``Payloads.xml``, and ``Sensors.xml`` use a separate vehicle
+frame: metres, with X forward, Y right, and Z up. Orientations in these files
+are roll, pitch, and yaw in degrees. A component attached to a gimbal or
+nacelle uses its parent's frame.
 
 See `Frames of Reference in the JSBSim manual
 <https://jsbsim-team.github.io/jsbsim-reference-manual/user/concepts/frames-of-reference/>`_

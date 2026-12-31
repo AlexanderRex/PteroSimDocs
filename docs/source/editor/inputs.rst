@@ -2,10 +2,10 @@ Inputs
 ======
 
 Inputs maps channels from an autopilot actuator frame to motors, control
-surfaces, gimbals, grippers, and other writable vehicle properties. A vehicle
-can have many bindings. Every numbered binding uses the same fields, and one
-frame channel can be assigned to several destinations when one signal must
-drive several parts.
+surfaces, gimbals, grippers, winches, net guns, parachutes, and other writable
+vehicle properties. A vehicle can have many bindings. Every numbered binding uses the
+same fields, and one frame channel can be assigned to several destinations
+when one signal must drive several parts.
 
 .. image:: ../Images/editor_inputs.png
    :alt: Inputs section with motor and elevator channel bindings
@@ -37,12 +37,14 @@ Bindings
 
 **Destination**
    The vehicle input that receives the mapped value. The list includes each
-   motor, externally driven inputs from the vehicle's logic graphs, an
-   installed gripper, the axes of a single installed gimbal, and writable
+   motor, externally driven inputs from the vehicle's logic graphs, each
+   gripper by name, the axes of a single installed gimbal, and writable
    properties published by the loaded flight model. Of the model properties,
    the list contains properties declared by the vehicle and JSBSim command
    inputs. The list is searchable. Any other writable property path can be
-   entered directly.
+   entered directly. Winch, NetGun, and Parachute bindings are not offered here; they
+   are written in the vehicle's ``Payloads.xml``, as described in
+   :doc:`Aircraft Stores <aircraft_stores>`.
 
    Before the model has been loaded by **Apply to FDM**, its properties are
    not available to the panel. The menu then says **Apply once and this
@@ -77,8 +79,9 @@ Bindings
    has arrived. If the incoming frame does not contain the selected channel,
    the row reports that the channel is absent. **nothing reads this** means
    that the panel cannot observe where the value went; it does not prove that
-   the destination ignored it. A working gripper binding, for example, always
-   shows this message.
+   the destination ignored it. A Gripper binding shows ``1`` while its gripper
+   is closed and ``-1`` while it is open, and a Winch binding shows the current
+   line length in metres.
 
 **In, raw**
    The minimum and maximum values expected on the incoming channel. PteroSim
