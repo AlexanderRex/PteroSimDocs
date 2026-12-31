@@ -169,11 +169,7 @@ Simulation settings
 
    Sets simulation time multiplier (e.g. 2.0 = 2x real time). Any but 1.0 needs a Pro license.
 
-   :param scale: Time scale factor, from 0.1 to 100.
-
-   :raises grpc.RpcError: PERMISSION_DENIED without a Pro license, where it
-       stays 1.0; INVALID_ARGUMENT out of range; FAILED_PRECONDITION
-       while the simulation is running.
+   :param scale: Time scale factor, from 0.1 to 100. Without a Pro license it stays 1.0.
 
 .. py:method:: PteroSim.set_physics_frequency(hz)
 
@@ -1166,8 +1162,7 @@ Flight model
 
    :raises ValueError: No path given.
    :raises grpc.RpcError: NOT_FOUND for an unknown aircraft, or naming a path that is malformed, missing
-       from the model or a folder of properties such as "fcs"; FAILED_PRECONDITION before start();
-       PERMISSION_DENIED for a vehicle whose files ship sealed.
+       from the model or a folder of properties such as "fcs"; FAILED_PRECONDITION before start().
 
 Gimbal
 ^^^^^^
