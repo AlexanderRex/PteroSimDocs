@@ -1,23 +1,24 @@
 SITL simulation with ArduPilot
 ==============================
 
-The ``sim_vehicle.py`` commands below run in Ubuntu under WSL. They call
+The ``sim_vehicle.py`` commands below run in Ubuntu, under WSL or on a Linux
+computer that runs PteroSim itself. They call
 ``sim_vehicle.py`` by name, which works once ArduPilot's
 ``Tools/autotest`` folder is on the PATH; ArduPilot's Ubuntu setup script,
 ``Tools/environment_install/install-prereqs-ubuntu.sh``, offers to add it.
 
-SITL reaches PteroSim at the Windows address as WSL sees it. Set it in every
-WSL terminal you start SITL from:
+SITL needs the address of the computer PteroSim runs on. From WSL this is the
+Windows address as WSL sees it. Set it in every terminal you start SITL from:
 
 .. code-block:: bash
 
-   # WSL with networkingMode=mirrored in .wslconfig
+   # Linux, and WSL with networkingMode=mirrored in .wslconfig
    WIN_HOST=127.0.0.1
 
    # WSL with the default NAT networking
    WIN_HOST=$(ip route | awk '/default/ {print $3; exit}')
 
-With mirrored networking, also add ``--no-wsl2-network`` to each
+In WSL with mirrored networking, also add ``--no-wsl2-network`` to each
 ``sim_vehicle.py`` command. Without it, MAVProxy sends its UDP output for
 ground stations to your router instead of to Windows.
 
@@ -27,14 +28,14 @@ Single-instance launch
 1. **Start PteroSim** and spawn the F450 drone while the simulation is
    stopped.
 
-2. In the control source panel choose **ArduPilot**:
+2. Set its **Control source** to **ArduPilot**:
 
-   .. image:: Images/control_source_ardupilot.png
-      :alt: Control Source panel with ArduPilot selected
+   .. image:: Images/control_source_panel.png
+      :alt: Details of the selected aircraft with the list of control sources
       :class: no-float-left
 
-3. Set Physics Hz to **1000** with the top slider, then press **Start** on
-   the simulation panel.
+3. Set **Physics, Hz** to **1000** in the bar at the top, then press **Start**
+   beside it.
 
 4. Start ArduPilot SITL from the F450's folder. ``<release>`` is the release
    directory's path in WSL, such as ``/mnt/c/...`` for a folder on drive C:
@@ -107,7 +108,9 @@ stations see the aircraft as separate vehicles.
 Start each command in its aircraft's folder. SITL keeps its parameters in
 ``eeprom.bin`` in the current directory, and two instances started in one
 directory would share that file. To run faster than real time, add ``-S N``
-to every command and set the same time scale in PteroSim.
+to every command and set the same **Time scale** in PteroSim. The time scale
+needs a Pro license, and more than one aircraft an Edu or Pro license, see
+:doc:`licenses`.
 
 Several aircraft of one type
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
