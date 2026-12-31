@@ -50,8 +50,9 @@ Elements
    ``y_radius`` and ``z_radius`` are then the radii of the cylinder.
 
 **fullness**
-   How full the cell is at the start, from 0 to 1. The gas expands as the
-   airship climbs, and a cell that starts below 1 has room for it.
+   How full the cell is at sea level, above 0 and up to 1. A cell without this
+   element, or with ``0``, is full. The gas expands with altitude, and a cell
+   below 1 has room for it.
 
 **max_overpressure**
    Pressure above the outside air at which the cell starts to let gas out.
@@ -71,6 +72,7 @@ Read a cell in flight
 ---------------------
 
 The first cell publishes its state under ``buoyant_forces/gas-cell[0]/``, such as
-``buoyancy-lbs`` for its lift in pounds-force. A script reads it with
+``buoyancy-lbs`` for the weight of the air it displaces, in pounds-force, with the
+weight of the gas not taken off. A script reads it with
 ``aircraft.properties(["buoyant_forces/gas-cell[0]/buoyancy-lbs"])``, and
 :doc:`Logic Graphs <logic_graphs>` can take it as an input.
