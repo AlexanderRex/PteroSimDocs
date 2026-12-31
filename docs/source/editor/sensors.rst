@@ -9,10 +9,7 @@ redundant physical sensors does not make the connected autopilot fuse all of
 them. Multiple active camera streams are announced separately.
 
 The add menu offers ``airspeed``, ``barometer``, ``camera``, ``depthcamera``,
-``gps``, ``imu``, ``rangefinder``, and ``temperature`` sensors. This page
-covers the barometer, IMU, GPS, rangefinder, and onboard streaming camera.
-Airspeed data is also sent to PX4 through ``HIL_SENSOR``. Depth-camera,
-airspeed, and temperature fields are not covered here.
+``gps``, ``imu``, ``rangefinder``, and ``temperature`` sensors.
 
 To position a sensor directly in the 3D view, see
 :ref:`vehicle-placement-gizmo`.
@@ -59,19 +56,30 @@ Common fields
 **Position (m)**
    Sensor position in the vehicle frame: X forward, Y right, and Z up. The IMU
    uses this offset to include angular-acceleration and centripetal effects at
-   its mounting point. The current barometer and GPS models do not use their
-   local position when calculating a reading.
+   its mounting point, and the airspeed sensor measures the air flow there. The
+   barometer, GPS, and temperature models do not use their local position when
+   calculating a reading.
 
 **Orientation (deg)**
    Mount orientation as roll, pitch, and yaw. The IMU rotates accelerometer,
-   gyroscope, and magnetometer readings into these mounted axes. The current
-   barometer and GPS models do not use orientation.
+   gyroscope, and magnetometer readings into these mounted axes. The
+   barometer, GPS, and temperature models do not use orientation.
 
 **Rides**
    Appears on sensors that can be mounted on a gimbal. It selects the airframe
    or supported gimbal part that provides the sensor's parent frame. See
    :doc:`Aircraft Stores <aircraft_stores>` for gimbal stages and attachment
    rules.
+
+**Relative** / **World**
+   Appears beside the position of a camera and a depth camera. **Relative** moves
+   the camera with the part that carries it. **World** leaves it where it was when
+   the simulation started, like a camera on a tripod.
+
+**Inherit**
+   Appears on a camera and a depth camera. It selects the turns the camera takes
+   from the part that carries it. With **Roll** and **Pitch** cleared, the camera
+   keeps the horizon and turns only with the heading.
 
 Barometer
 ---------
@@ -233,6 +241,59 @@ The simulated receiver always reports a 3D fix, 12 visible satellites, and
 HDOP and VDOP of 1; these values are not editor fields. When noise is enabled,
 PX4 also receives the horizontal and vertical drift sigmas as the GPS accuracy.
 When noise is disabled, those reported accuracies are zero.
+
+Airspeed
+--------
+
+The airspeed sensor is a pitot probe. It measures the differential pressure in
+hPa along its X axis, at its own **Position (m)**, so wind and the rotation of the
+vehicle change the reading. Air that comes from behind gives a negative pressure.
+
+.. image:: ../Images/editor_sensors_airspeed.png
+   :alt: Airspeed sensor section of the vehicle editor
+   :class: no-float-left
+
+The airspeed in m/s is calculated from the measured pressure and the density of
+the air around the vehicle. It is therefore a true airspeed, and it is never
+negative. At low speed the pressure is small, and its noise makes the airspeed
+inaccurate, as on a real probe.
+
+Leave **Orientation (deg)** at zero: the pressure is exact only for a probe that
+points straight ahead.
+
+**quantization_step**
+   Resolution of the pressure in hPa. The final value is rounded to the nearest
+   multiple of this number. Zero disables rounding.
+
+**white_noise_sigma**
+   Standard deviation of independent Gaussian error on every pressure reading,
+   in hPa. Zero disables it.
+
+PX4 receives the differential pressure in ``HIL_SENSOR``. ArduPilot receives the
+airspeed of the flight model instead, with or without this sensor on the vehicle.
+From Python, ``airspeed()`` returns the latest reading.
+
+Temperature
+-----------
+
+The temperature sensor reports the temperature of the air around the vehicle in
+degrees Celsius.
+
+.. image:: ../Images/editor_sensors_temperature.png
+   :alt: Temperature sensor section of the vehicle editor
+   :class: no-float-left
+
+**self_heating_sigma**
+   Rate of an accumulating random walk, in °C per square root second. The error
+   starts from zero, persists, and continues wandering; over 100 seconds a value
+   of 0.1 gives a one-sigma error of 1 °C. Zero disables it.
+
+**white_noise_sigma**
+   Standard deviation of independent Gaussian error on every reading, in °C.
+   Zero disables it.
+
+The reading is not sent to the autopilot. From Python, ``temperature()`` returns
+the latest one.
 
 Rangefinder
 -----------
@@ -416,3 +477,62 @@ Raw TCP stream
    **raw_stream** can be enabled. The effective port is the configured value
    plus twice the aircraft instance ID. A port already used by another raw
    stream cannot be opened a second time.
+
+Depth camera
+------------
+
+The depth camera measures the distance to whatever each pixel shows. Every value
+is a 32-bit float in metres, measured along the camera's optical axis and not
+along the ray of the pixel. A pixel that looks at the sky holds infinity.
+
+.. image:: ../Images/editor_sensors_depthcamera.png
+   :alt: Depth camera sensor section of the vehicle editor
+   :class: no-float-left
+
+The only output is the raw TCP stream. **raw_stream**, **raw_stream_host**,
+**raw_stream_port**, **field_of_view**, **image_height**, **image_width**, and
+**show_debug_lines** work as described for the camera above. The H.264 stream is
+not available.
+
+**max_range_m**
+   Longest distance measured, in metres. Anything farther holds infinity. Zero
+   sets no limit.
+
+With **Noise** enabled, the depth has the error of a stereo pair, which the two
+fields below set. With **Noise** cleared, the depth is exact and both are unused.
+
+**disparity_noise_mrad**
+   Standard deviation of the angle error between the two views, in milliradians.
+   It must be greater than zero. The depth error it causes grows with the square
+   of the distance: with the default values it is 2% at 10 m and 6% at 30 m.
+
+**stereo_baseline_m**
+   Distance between the two lenses in metres. It must be greater than zero. A
+   longer baseline makes the depth more accurate. A point that the second lens
+   cannot see, such as the background beside the edge of a near object, holds
+   infinity.
+
+``RawStream`` in the Python SDK reads the frames as NumPy arrays:
+
+.. code-block:: python
+
+   import numpy as np
+
+   from pterosim import PteroSim
+   from pterosim.streams import RawStream
+
+   with PteroSim() as sim:
+       sim.stop()
+       drone = sim.spawn("F450", x=0, y=11600, z=100)
+       drone.set_flight_stack("")
+       depth = drone.add_sensor("depthcamera", "depth")
+       drone.set_sensor_pose(depth, (0.3, 0.0, 0.1), (0.0, 0.0, 0.0))
+       drone.set_sensor_param(depth, raw_stream=True, raw_stream_port=5700)
+       sim.start()
+
+       port = 5700 + 2 * drone.instance_id
+       with RawStream("127.0.0.1", port) as stream:
+           frame = stream.read()
+           print(np.median(frame.image[np.isfinite(frame.image)]), "m")
+
+       sim.stop()
