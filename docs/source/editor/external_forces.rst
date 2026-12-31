@@ -79,7 +79,6 @@ The magnitude is zero until something writes it. Use one of these:
 * Publish the magnitude property from a block in :doc:`Logic Graphs
   <logic_graphs>`.
 * Put a ``function`` inside the force or moment. JSBSim then takes the magnitude
-  from the function and creates no magnitude property to write to. Orca's
-  anti-torque jet is such a force: ``notar_jet`` in ``orca/orca.xml`` acts at the
-  end of the tail boom along positive Y and reads
-  ``fcs/notar/jet-force-lbs``.
+  from the function and creates no magnitude property to write to.
+  ``notar_jet`` in ``orca/orca.xml``, the anti-torque jet of the Orca
+  helicopter, is an example.
