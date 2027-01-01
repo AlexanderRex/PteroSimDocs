@@ -35,14 +35,15 @@ The program appears in the ``obj`` folder as
 ``betaflight_<version>_SITL_SITL_REAL_FLIGHT``.
 
 This is Betaflight's development branch, ``master``. Release 2026.12 does not
-connect to PteroSim. The steps below were run with the ``master`` of 1 January 2027;
-if a later one does not build or connect, run ``git checkout 2ffb651`` and the two
-``make`` commands again.
+connect to PteroSim. The steps below were run with the ``master`` of 1 January 2027.
+If a later one does not build or connect, run ``git checkout 2ffb651``, delete the
+``obj`` folder, and repeat the two ``make`` commands. Delete ``obj`` before every later
+build too: the commands on this page expect one program there.
 
 Set up the receiver and the switches
 ------------------------------------
 
-Betaflight starts with no receiver and no switches assigned. In the ``betaflight``
+Betaflight starts with another receiver and no switches assigned. In the ``betaflight``
 folder save these lines as ``pterosim.txt``:
 
 .. code-block:: text
@@ -57,7 +58,7 @@ folder save these lines as ``pterosim.txt``:
 
 - The ``feature`` lines make Betaflight take the sticks from PteroSim.
 - The ``aux`` lines put ARM on the arm switch, AUX1, and ANGLE on positions 1 to 3 of
-  the mode switch, AUX2. Positions 4 to 6 leave ACRO.
+  the mode switch, AUX2. In positions 4 to 6 Betaflight flies in ACRO.
 - The ``telemetry`` lines send Betaflight's flight mode and arming state to the flight
   display.
 
@@ -78,18 +79,13 @@ Fly one aircraft
 
 2. Set its **Control source** to **BetaFlight**:
 
-   .. image:: Images/betaflight_control_source.png
-      :alt: Details of the F450 with its control source set to BetaFlight
+   .. image:: Images/control_source_panel.png
+      :alt: Details of the selected aircraft with the list of control sources
       :class: no-float-left
 
-3. Set **Physics, Hz** to **500** in the bar at the top, then press **Start** beside it:
-
-   .. image:: Images/betaflight_physics_hz.png
-      :alt: The bar at the top with Physics, Hz at 500
-      :class: no-float-left
-
-   At a lower rate the aircraft shakes. At 1000 the simulation can run slower than
-   real time.
+3. Set **Physics, Hz** to **500** in the bar at the top, then press **Start** beside it.
+   At a lower rate the aircraft shakes. At 1000 the simulation can run slower than real
+   time.
 
 4. **Run Betaflight** from the folder with ``eeprom.bin``:
 
@@ -106,17 +102,20 @@ Fly one aircraft
         --ip $(ip route | awk '/default/ {print $3; exit}')
 
    Betaflight prints ``New connection on UART4`` when PteroSim has connected to it.
+   ``Ctrl+C`` in its terminal stops it.
 
 5. Wait five seconds for Betaflight to start, press ``P`` to take the controls, and press
-   ``Enter`` to raise the arm switch. The propellers start to turn.
+   ``Enter`` once to raise the arm switch. About two seconds later **DISARMED** goes from
+   the display. The propellers stand still until you raise the throttle.
 
 6. Hold ``Space`` until the aircraft leaves the ground. The throttle lever stays where you
    leave it; the F450 hovers with the lever at about 54 %. Climb a few metres before you
    move the other sticks.
 
-The keys and the gamepad are the same as under **Manual**, see :doc:`first_steps`. The
+The keys and the gamepad are the same as under **Manual**, see :doc:`first_steps`, except
+that ``R`` puts the aircraft back at the start disarmed: press ``Enter`` again. The
 flight display shows Betaflight's own flight mode, and below it your arm switch, mode
-switch and throttle lever. Press ``Tab`` for the first-person view:
+switch and throttle lever. ``Tab`` steps through the views; this is the first-person one:
 
 .. image:: Images/betaflight_angle.jpg
    :alt: First-person view of the F450 flown by Betaflight in ANGLE
@@ -126,8 +125,6 @@ Keys ``1`` to ``6`` set the mode switch, and ``M`` moves it to the next position
 ANGLE Betaflight levels the aircraft when you let go of the sticks. In ACRO the sticks
 set the rate of rotation and nothing levels it, so fly ACRO with a gamepad.
 
-If you restart Betaflight during a run, lower the arm switch and raise it again.
-
 If it does not arm
 ~~~~~~~~~~~~~~~~~~
 
@@ -135,13 +132,14 @@ While it is disarmed, Betaflight prints every second what keeps it from arming, 
 ``Arming disabled:``.
 
 - ``RXLOSS``, ``FAILSAFE``: Betaflight gets no sticks. This is normal until you first
-  raise the arm switch: PteroSim sends nothing before that. If it stays afterwards, load
-  ``pterosim.txt`` again and start Betaflight from the folder with the new ``eeprom.bin``.
+  raise the arm switch: PteroSim sends nothing before that. If it stays afterwards, stop
+  Betaflight, load ``pterosim.txt`` again, and start Betaflight from the same folder.
 - ``BOOTGRACE``: wait. Betaflight does not arm in its first five seconds.
-- ``ARM_SWITCH``: the arm switch was already up when Betaflight was ready. Lower it and
-  raise it again.
 - ``THROTTLE``: lower the throttle lever with ``Left Ctrl``.
 - ``ANGLE``: the aircraft is tilted. Press ``R`` to put it back at the start.
+- ``ARM_SWITCH``: the arm switch was raised while something else kept Betaflight from
+  arming, or before you restarted Betaflight. Remove the other reasons first, then lower
+  the switch and raise it again.
 
 If Betaflight does not connect at all, see :doc:`troubleshooting`.
 
@@ -153,7 +151,7 @@ Install the desktop `Betaflight App
 simulation and Betaflight before you connect it. The App in a browser cannot open this
 connection by itself.
 
-1. Open the App's settings with the gear at the bottom left. Turn on **Enable Expert
+1. Click the gear at the bottom left and choose **Options**. Turn on **Enable Expert
    Mode**, then **Enable manual connection mode**.
 
 2. Open the list beside the connect button and choose **Betaflight SITL**. This is
@@ -164,8 +162,8 @@ connection by itself.
       :class: no-float-left
 
 **Setup** shows the attitude of the simulated aircraft and its GPS position, **Receiver**
-your sticks, and **Modes** the two switches from ``pterosim.txt``. The marks move as you
-press ``Enter`` and ``M`` in PteroSim:
+your sticks, and **Modes** the two switches from ``pterosim.txt``. Once you have raised the
+arm switch in PteroSim, the marks follow ``Enter`` and ``M``:
 
 .. image:: Images/betaflight_app_modes.png
    :alt: Modes tab of the Betaflight App with ARM on AUX 1 and ANGLE on AUX 2
@@ -180,15 +178,16 @@ Connect QGroundControl
 
 Betaflight speaks MAVLink on one port, and that port takes one client. With the settings
 above the client is PteroSim, which reads the flight mode there. To connect QGroundControl
-instead, change one line in ``pterosim.txt`` and load the file again:
+instead, stop Betaflight and change one line in ``pterosim.txt``:
 
 .. code-block:: text
 
    set telemetry_1_uart = UART2
 
-Then add a **Comm Link** of the type **TCP** in QGroundControl, with the server address
-``127.0.0.1`` and the port **5762**. Betaflight sends its attitude, altitude, flight mode
-and stick channels there. The flight display of PteroSim then shows only your own switches.
+Load the file again and start Betaflight. Then add a **Comm Link** of the type **TCP** in
+QGroundControl, with the server address ``127.0.0.1`` and the port **5762**. Betaflight
+sends its attitude, altitude, flight mode and stick channels there. The flight display of
+PteroSim then shows only your own switches.
 
 Fly from a script
 -----------------
@@ -237,9 +236,14 @@ through the :doc:`Python SDK <python_api>` and holds it with the throttle:
    send(12, arm=2000, climb=-0.7)          # land
    send(1, arm=1000)
 
-Start the simulation and Betaflight, wait five seconds, and run the script. Do not raise
-the arm switch in PteroSim: from then until **Stop** it sends your own sticks to the same
-port. You can press ``P`` and watch.
+Start the simulation and Betaflight, wait five seconds, and run the script. You can press
+``P`` and watch, but do not raise the arm switch in PteroSim: from then until **Stop** it
+sends your own sticks to the same port. If you have flown by hand, press **Stop** and
+**Start** first.
+
+The packets have to keep coming. When they stop in the air, Betaflight cuts the throttle
+and disarms within two seconds. The script counts real seconds, so do not pause the
+simulation while it runs.
 
 The script sends to ``127.0.0.1``, which reaches Betaflight on Linux and in WSL2 with
 ``networkingMode=mirrored``. In WSL2 without it, run the script on Windows and replace the
@@ -254,16 +258,18 @@ Each aircraft gets its own Betaflight, started from a folder of its own with its
 one instance 1, and so on; ``aircraft_status()`` of the :doc:`python_api` shows the ID of
 each.
 
-Prepare the folders once, in the ``betaflight`` folder:
+Place the aircraft and set the **Control source** of each to **BetaFlight**. Stop the
+Betaflight that still runs, and give each aircraft a copy of your settings, in the
+``betaflight`` folder:
 
 .. code-block:: bash
 
-   for n in 0 1; do
-     mkdir -p aircraft$n
-     (cd aircraft$n && ../obj/betaflight_*_SITL_SITL_REAL_FLIGHT --config ../pterosim.txt)
-   done
+   mkdir aircraft0 aircraft1
+   cp eeprom.bin aircraft0
+   cp eeprom.bin aircraft1
 
-Then start each Betaflight in its own terminal:
+Press **Start** and run each Betaflight in its own terminal, from the ``betaflight``
+folder. In WSL2 without mirrored networking add the same ``--ip`` as for one aircraft:
 
 .. code-block:: bash
 
@@ -310,14 +316,13 @@ Edu or Pro license, see :doc:`licenses`.
 Use another quadcopter
 ----------------------
 
-The F450 and the SectorD5 are ready for Betaflight. Another aircraft connects, but its
-motors stand still until its ``Controls.xml`` says which motor each Betaflight output
-turns. Betaflight counts the motors of a quadcopter aft right, front right, aft left,
-front left. The aircraft in PteroSim count them as ArduPilot and PX4 do: front right, aft
-left, front left, aft right.
+The F450 and the SectorD5 are ready for Betaflight. Another quadcopter needs four more
+lines in its ``Controls.xml``, one for each motor output of Betaflight: aft right, front
+right, aft left, front left. Without them it connects, but the motors stand still or the
+wrong ones turn.
 
 Before you place the aircraft, open ``PteroSim/PteroSimAircrafts/<name>/Controls.xml`` in
-the release folder and add four lines before ``</control_bindings>``:
+the release folder and add the lines before ``</control_bindings>``. For the ``x500``:
 
 .. code-block:: xml
 
@@ -326,5 +331,11 @@ the release folder and add four lines before ``</control_bindings>``:
    <binding stack="BetaFlight" channel="2" type="Motor" index="1" label="aft left"/>
    <binding stack="BetaFlight" channel="3" type="Motor" index="2" label="front left"/>
 
-With these lines the ``x500`` flies on Betaflight's default gains. A heavier or smaller
-aircraft may need its own, which you set in the **PID Tuning** tab of the Betaflight App.
+- ``index`` is the number of the motor in the aircraft. The ``x500`` counts its motors as
+  ArduPilot and PX4 do: 0 front right, 1 aft left, 2 front left, 3 aft right. Another
+  aircraft may count them differently, as ``crazyflie_bl`` does: take the numbers from its
+  own ``Motor`` lines.
+- If those lines have an ``out`` attribute, copy it into the new ones.
+
+The ``x500`` flies on Betaflight's default gains. A heavier or smaller aircraft may need
+its own, which you set in the **PID Tuning** tab of the Betaflight App.
