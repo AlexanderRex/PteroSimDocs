@@ -16,10 +16,8 @@ Choose the level in the bar at the top. **Airbase** is a military airfield.
 need a Cesium ion token, see :doc:`cesium_ion`. Opening a level removes the
 aircraft from the scene.
 
-A level of your own, made in Unreal Engine, appears in the same list. The
-`PteroSim Level Kit <https://github.com/PteroLabsAI/PteroSimLevelKit>`_ turns a map
-into a pak file, which goes into the ``PteroSim/Mods/`` folder of the release. The
-kit also adds effects of your own, such as a rocket plume, to a vehicle.
+A level of your own, made in Unreal Engine, appears in the same list:
+:doc:`own_level` shows how to make one.
 
 Place on the planet
 -------------------
