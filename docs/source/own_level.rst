@@ -76,6 +76,9 @@ Create the level
    brings the sun and the sky. To see what you build, change **Lit** to **Unlit** at the
    top of the view, or press ``Alt+3``.
 
+Leave the plugins and the **Project Settings** of this project as they are: each run of
+the kit's scripts puts back those of PteroSim.
+
 Add the ground and the runway
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
@@ -108,7 +111,9 @@ Add the start
 
 Drag a **Player Start** from **Place Actors** onto the runway, for example to -43000, 0,
 100. An aircraft that you click in the **Place** list of PteroSim stands there, on the
-ground below it. On a map without a **Player Start**, it stands at 0, 0, 0.
+highest surface at that point, so keep the start out from under a roof. Its nose points
+along **X**, whichever way the **Player Start** is turned. On a map without a **Player
+Start** the aircraft stands at X 0, Y 0, and the map needs ground there.
 
 .. image:: Images/own_level_editor.png
    :alt: The airfield in Unreal Engine, in the Unlit view, with the Player Start selected
@@ -119,8 +124,8 @@ Check the map
 
 - **Collision.** An aircraft stands only on meshes whose collision blocks
   ``WorldStatic``. The collision preset **BlockAll** does, and a new cube has it. A mesh
-  of your own also needs a collision shape: add a simple one, or set **Collision
-  Complexity** of the mesh to **Use Complex Collision As Simple**.
+  of your own needs no collision shapes, because the aircraft stands on its triangles.
+  Only a mesh set to **Use Simple Collision As Complex** needs simple collision.
 - **No sky.** Remove the sun, the sky light, the sky, the fog, the clouds, and every
   post-process volume without bounds. Maps from Fab usually have them.
 - **No World Partition and no External Actors.**
@@ -144,8 +149,8 @@ Run this in the folder of the kit:
    Package Path**. ``Content`` is called ``/Game`` there.
 
 ``--name``
-   The name of the pak and of the level in PteroSim: letters, digits, and underscores.
-   Each pak needs its own.
+   The name of the pak and of the level in PteroSim: letters, digits, and underscores,
+   starting with a letter. Each pak needs its own.
 
 ``--planet``
    ``Earth``, ``Mars``, or ``Moon``.
@@ -158,15 +163,15 @@ Run this in the folder of the kit:
    Copies the pak into ``PteroSim\Mods``. Close PteroSim first. Without this option, copy
    the folder ``out\Win64\Airstrip`` there yourself.
 
-The GPS, the magnetic field, and the position of the sun follow from the origin. Its
-altitude is the height above the WGS84 ellipsoid and not above sea level. To get it, add
-the height of the geoid to the height above sea level. `GeoidEval
+On Earth, the altitude is the height above the WGS84 ellipsoid and not above sea level.
+To get it, add the height of the geoid to the height above sea level. `GeoidEval
 <https://geographiclib.sourceforge.io/cgi-bin/GeoidEval>`_ gives the geoid height of any
 place. In the example, 488 m above sea level and a geoid height of 47 m make 535 m.
 
-The script checks the map, moves it with everything it uses from ``Content`` to
-``Plugins/Airstrip``, and makes the pak. For the map on this page it takes about a
-minute.
+The script checks the map, moves it with the meshes and materials it uses from
+``Content`` to the folder ``Mods/Airstrip`` of the kit, and makes the pak. For the map on
+this page it takes about a minute. If a second map is to use the same meshes, duplicate
+them before the first run: a pak cannot use the meshes of another one.
 
 5. Fly
 ------
@@ -188,22 +193,16 @@ open the level with ``sim.open_level("/Airstrip/Maps/Airstrip")``, see
 Change the map
 --------------
 
-After the first pak the map is no longer in ``Content``. Open it from **Plugins** |rarr|
-**Airstrip** |rarr| **Maps** in the **Content Browser**. Save your changes, close the
-editor and PteroSim, and run the same command with the new path of the map:
-
-.. code-block:: console
-
-   python tools/make_pak.py --map /Airstrip/Maps/Airstrip --name Airstrip `
-     --planet Earth --origin 47.397742 8.545594 535 `
-     --engine "C:\Program Files\Epic Games\UE_5.8" `
-     --pterosim "C:\PteroSim" --platform Win64 --install
+The first run of the script moves the map out of ``Content``, even if the pak then
+fails. Open the map from **Plugins** |rarr| **Airstrip** |rarr| **Maps** in the **Content
+Browser**. Save your changes, close the editor and PteroSim, and run the command of step 4
+with ``--map /Airstrip/Maps/Airstrip``.
 
 Move to a new release of PteroSim
 ---------------------------------
 
-Run the same command again with the folder of the new release after ``--pterosim``. Keep
-the folder of the kit: your map is in it.
+Run the command of step 4 with ``--map /Airstrip/Maps/Airstrip`` and with the folder of
+the new release after ``--pterosim``. Keep the folder of the kit: your map is in it.
 
 Give the level to others
 ------------------------
@@ -212,35 +211,24 @@ Send them the folder ``PteroSim\Mods\Airstrip``. They copy it into the same plac
 their PteroSim, which has to be of the same version and for the same operating system.
 
 To make a pak for Linux on Windows, add **Linux** to the target platforms of Unreal
-Engine in the Epic Games Launcher. Then run the command with ``--platform Linux`` and
-without ``--install``, and copy the folder ``out\Linux\Airstrip``.
+Engine in the Epic Games Launcher. Then run the command of step 4 with
+``--map /Airstrip/Maps/Airstrip``, with ``--platform Linux``, and without ``--install``,
+and copy the folder ``out\Linux\Airstrip``.
 
 If something goes wrong
 -----------------------
+
+When the script stops, its last line says what to fix. These cases need more:
 
 ``No vehicle can stand on ...``
    The mesh named there has no collision that blocks ``WorldStatic``. For a floor or a
    roof, give it the preset **BlockAll**. For grass or a fence you can ignore the message.
 
-``... keeps its actors apart``
-   The map uses World Partition or External Actors. Build it in an **Empty Level**.
-
-``... is no package path``
-   Git Bash changed the path after ``--map``. Use PowerShell, or put
-   ``MSYS_NO_PATHCONV=1`` before ``python``.
-
-``... is in use``
-   PteroSim is running. Close it and run the command again.
-
-``... add the Win64 target platform to the engine``
-   Add the platform to Unreal Engine 5.8 in the Epic Games Launcher.
+``there is no map /Game/Maps/Airstrip``
+   An earlier run has moved the map. Use ``--map /Airstrip/Maps/Airstrip``.
 
 The level is not in the **Level** list
-   Restart PteroSim. Then search ``PteroSim\Saved\Logs\PteroSim.log`` in the PteroSim
-   folder for ``PteroSimLevels:``.
-
-The kit also makes paks with effects of your own, such as a rocket plume. Its `README
-<https://github.com/PteroLabsAI/PteroSimLevelKit#an-effect-for-a-vehicle>`_ describes
-them.
+   Restart PteroSim. Then search the log for ``PteroSimLevels:``, see
+   :doc:`troubleshooting`.
 
 .. |rarr| unicode:: U+2192

@@ -40,8 +40,8 @@ Scene
 
 :doc:`cesium_ion` — Connect PteroSim to Cesium ion and open Earth, Mars, and other tiled worlds.
 
-`PteroSim Level Kit <https://github.com/PteroLabsAI/PteroSimLevelKit>`_ — Make a
-level or an effect of your own in Unreal Engine and load it into PteroSim.
+`PteroSim Level Kit <https://github.com/PteroLabsAI/PteroSimLevelKit#an-effect-for-a-vehicle>`_ —
+Make an effect of your own in Unreal Engine, such as a rocket plume, and put it on a vehicle.
 
 SITL Simulation
 ---------------
