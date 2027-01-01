@@ -137,9 +137,9 @@ While it is disarmed, Betaflight prints every second what keeps it from arming, 
 - ``BOOTGRACE``: wait. Betaflight does not arm in its first five seconds.
 - ``THROTTLE``: lower the throttle lever with ``Left Ctrl``.
 - ``ANGLE``: the aircraft is tilted. Press ``R`` to put it back at the start.
-- ``ARM_SWITCH``: the arm switch was raised while something else kept Betaflight from
-  arming, or before you restarted Betaflight. Remove the other reasons first, then lower
-  the switch and raise it again.
+- ``ARM_SWITCH``, ``NOT_DISARMED``: the arm switch was raised while something else kept
+  Betaflight from arming, or before you restarted Betaflight. Remove the other reasons
+  first, then lower the switch and raise it again.
 
 If Betaflight does not connect at all, see :doc:`troubleshooting`.
 
