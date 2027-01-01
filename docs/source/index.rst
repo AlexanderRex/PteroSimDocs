@@ -36,6 +36,8 @@ Scene
 
 :doc:`scene` — Levels, the place on the planet, weather, wind, and the time of day.
 
+:doc:`own_level` — Make a map in Unreal Engine and fly over it, step by step.
+
 :doc:`cesium_ion` — Connect PteroSim to Cesium ion and open Earth, Mars, and other tiled worlds.
 
 `PteroSim Level Kit <https://github.com/PteroLabsAI/PteroSimLevelKit>`_ — Make a
@@ -78,6 +80,7 @@ What changed in each release is on the `releases page
    own_aircraft
    editor/index
    scene
+   own_level
    cesium_ion
    sitl_simulation_px4
    sitl_simulation_ardupilot
