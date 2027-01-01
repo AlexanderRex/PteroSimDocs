@@ -48,6 +48,8 @@ SITL Simulation
 
 :doc:`sitl_simulation_ardupilot` — ArduPilot SITL single-instance and multi-instance launches.
 
+:doc:`sitl_simulation_betaflight` — Betaflight SITL: build, first flight, the Betaflight App, and scripts.
+
 Python
 ------
 
@@ -81,6 +83,7 @@ What changed in each release is on the `releases page
    cesium_ion
    sitl_simulation_px4
    sitl_simulation_ardupilot
+   sitl_simulation_betaflight
    python_guide
    python_api
    headless

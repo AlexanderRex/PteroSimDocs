@@ -153,7 +153,7 @@ Choose it while the simulation is stopped:
   from the Outliner starts with it if it has an ArduPilot profile.
 - **PX4**: PX4 that you run, see :doc:`sitl_simulation_px4`.
 - **ArduPilot**: ArduPilot that you run, see :doc:`sitl_simulation_ardupilot`.
-- **BetaFlight**: Betaflight that you run.
+- **BetaFlight**: Betaflight that you run, see :doc:`sitl_simulation_betaflight`.
 
 The same details show the aircraft's path (**Draw path**), and the fence that a
 ground station gave your autopilot as walls (**Show geofence**).
