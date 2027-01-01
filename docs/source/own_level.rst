@@ -170,8 +170,10 @@ place. In the example, 488 m above sea level and a geoid height of 47 m make 535
 
 The script checks the map, moves it with the meshes and materials it uses from
 ``Content`` to the folder ``Mods/Airstrip`` of the kit, and makes the pak. For the map on
-this page it takes about a minute. If a second map is to use the same meshes, duplicate
-them before the first run: a pak cannot use the meshes of another one.
+this page it takes about a minute.
+
+A pak cannot use the meshes or the materials of another pak. For a second map with the
+same meshes, clone the kit again into another folder and start there from step 2.
 
 5. Fly
 ------
@@ -193,10 +195,10 @@ open the level with ``sim.open_level("/Airstrip/Maps/Airstrip")``, see
 Change the map
 --------------
 
-The first run of the script moves the map out of ``Content``, even if the pak then
-fails. Open the map from **Plugins** |rarr| **Airstrip** |rarr| **Maps** in the **Content
-Browser**. Save your changes, close the editor and PteroSim, and run the command of step 4
-with ``--map /Airstrip/Maps/Airstrip``.
+Once the script has printed ``Moved ... packages from Content``, the map is no longer in
+``Content``, even if the pak then fails. Open the map from **Plugins** |rarr| **Airstrip**
+|rarr| **Maps** in the **Content Browser**. Save your changes, close the editor and
+PteroSim, and run the command of step 4 with ``--map /Airstrip/Maps/Airstrip``.
 
 Move to a new release of PteroSim
 ---------------------------------
@@ -218,7 +220,7 @@ and copy the folder ``out\Linux\Airstrip``.
 If something goes wrong
 -----------------------
 
-When the script stops, its last line says what to fix. These cases need more:
+When the script stops, it says what to fix or where its log is. These cases need more:
 
 ``No vehicle can stand on ...``
    The mesh named there has no collision that blocks ``WorldStatic``. For a floor or a
