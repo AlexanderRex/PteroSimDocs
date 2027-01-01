@@ -6,6 +6,15 @@ figures are those of a real aircraft, the 3DR Iris: replace them with your own. 
 plane, a VTOL, or a multicopter with another number of motors, read the page once and
 then see `Start from a similar aircraft`_.
 
+The video shows the Iris built in the editor and flown, in under two minutes:
+
+.. raw:: html
+
+   <iframe style="width: 100%; aspect-ratio: 16 / 9; border: 0; margin-bottom: 24px"
+           src="https://www.youtube-nocookie.com/embed/21jje4Qebvk"
+           title="Build a 3DR Iris in PteroSim and fly it" loading="lazy"
+           allow="encrypted-media; picture-in-picture" allowfullscreen></iframe>
+
 What you need
 -------------
 
